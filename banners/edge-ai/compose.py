@@ -135,7 +135,13 @@ products = {
 }
 
 
-def place(canvas, im, cx, bottom, width):
+EXPORT = S + '/pptx_assets'
+os.makedirs(EXPORT, exist_ok=True)
+canvas.save(EXPORT + '/background.png')
+
+
+def place(canvas, im, cx, bottom, width, name=None):
+    solo = Image.new('RGBA', (W, H), (0, 0, 0, 0))  # this product alone, for the PPTX
     h = round(im.height * width / im.width)
     im = im.resize((width, h), Image.LANCZOS)
     left, top = int(round(cx - width / 2)), bottom - h
@@ -158,6 +164,7 @@ def place(canvas, im, cx, bottom, width):
     shadow[..., :3] = (25, 35, 60)
     shadow[..., 3] = (sha * 255).astype(np.uint8)
     canvas = Image.alpha_composite(canvas, Image.fromarray(shadow, 'RGBA'))
+    solo = Image.alpha_composite(solo, Image.fromarray(shadow, 'RGBA'))
     # glossy floor reflection, mirrored about each column's bottom edge
     refl_h = int(h * 0.32)
     off = int(yb[yb >= 0].min())
@@ -176,8 +183,14 @@ def place(canvas, im, cx, bottom, width):
     layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     layer.paste(flip, (left, top + off), flip)
     canvas = Image.alpha_composite(canvas, layer)
+    solo = Image.alpha_composite(solo, layer)
     layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     layer.paste(im, (left, top), im)
+    solo = Image.alpha_composite(solo, layer)
+    if name:
+        bb = solo.getchannel('A').point(lambda v: 255 if v > 2 else 0).getbbox()
+        solo.crop(bb).save(f'{EXPORT}/{name}.png')
+        pptx_items.append({'name': name, 'box': list(bb), 'product': [left, top, left + width, bottom]})
     return Image.alpha_composite(canvas, layer), (left, top, left + width, bottom)
 
 
@@ -198,9 +211,11 @@ def extract_label(name):
 
 layout = json.load(open(S + '/layout.json'))
 boxes = {}
+pptx_items = []
 for item in sorted(layout, key=lambda it: it['bottom']):  # back to front
-    canvas, boxes[item['name']] = place(canvas, products[item['name']], item['cx'], item['bottom'], item['width'])
+    canvas, boxes[item['name']] = place(canvas, products[item['name']], item['cx'], item['bottom'], item['width'], item['name'])
 
+pptx_labels = []
 for item in layout:
     lab, (lx, ly) = extract_label(item['name'])  # keep the original label position
     l, t, r, b = boxes[item['name']]
@@ -208,9 +223,12 @@ for item in layout:
         lx, ly = int((l + r) / 2 - lab.width / 2), t - lab.height - item.get('label_gap', 10)
     elif item.get('label') == 'below':
         lx, ly = int((l + r) / 2 - lab.width / 2), b + item.get('label_gap', 14)
+    pptx_labels.append({'name': item['name'], 'box': [lx, ly, lx + lab.width, ly + lab.height]})
     layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     layer.paste(lab, (lx, ly), lab)
     canvas = Image.alpha_composite(canvas, layer)
 
 canvas.convert('RGB').save(S + '/edge-ai-banner_real-products.png')
+json.dump({'size': [W, H], 'products': pptx_items, 'labels': pptx_labels},
+          open(EXPORT + '/layers.json', 'w'), indent=1)
 print(json.dumps(boxes))
