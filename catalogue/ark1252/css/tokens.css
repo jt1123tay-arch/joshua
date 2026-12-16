@@ -1,0 +1,12 @@
+/* ARK-1252 catalogue tokens. The brand colour is a TK: the palette below is neutral until the client's brand is supplied. */
+:root{
+  --paper:#F3F1EC; --ink:#1E2327; --ink-2:#4B525A; --rule:#C7CCD2;
+  --brand:#1E2327; --brand-ink:#F3F1EC; --tint:#E4E7EA;
+  --accent:#2FBF71;      /* Link LED green (from the install animation) */
+  --accent-2:#E8912D;    /* Activity LED amber (from the install animation) */
+  --font-display:"Archivo","Noto Sans TC",sans-serif;
+  --font-body:"Noto Sans TC","Archivo",sans-serif;
+  --font-label:"Archivo","Noto Sans TC",sans-serif;
+  --fs-display:96pt; --fs-h1:34pt; --fs-h2:20pt; --fs-h3:12pt;
+  --fs-lead:12pt; --fs-body:10pt; --lh-body:1.6;
+}

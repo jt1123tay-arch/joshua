@@ -1,0 +1,205 @@
+<!doctype html>
+<!-- ARK-1252 产品型录 · 草稿 v0.1 · folio layout (vendor-skills/folio)
+     data-size: A4. Every <section class="page"> is one physical page, in reading order.
+     [[TK: …]] marks facts not supplied yet (spec sheet, brand, contacts). Do not print with TK left in. -->
+<html data-size="A4" lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>ARK-1252 產品型錄 — 草稿</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/folio.css">
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+  /* Page-specific styles. Sizes in mm/pt, scoped by page class. */
+  .trim { position: absolute; inset: 0; }
+  .abs { position: absolute; }
+  .tk { background: #FFE14D; color: var(--ink); padding: 0 1.2mm; font-family: var(--font-label); font-size: 7.5pt; letter-spacing: .02em; }
+
+  /* 01 · cover */
+  .p-cover { background: var(--paper); color: var(--ink); }
+  .p-cover .brand { left: 17mm; top: 16mm; font-size: 8pt; }
+  .p-cover .edition { right: 13mm; top: 16mm; font-size: 8pt; text-align: right; color: var(--ink-2); }
+  .p-cover .photo { right: -6mm; top: 20mm; width: 118mm; }
+  .p-cover .photo img { width: 100%; display: block; }
+  .p-cover h1 { left: 15mm; top: 204mm; font-family: var(--font-display); font-weight: 800; font-size: 60pt; line-height: .9; letter-spacing: -.02em; margin: 0; }
+  .p-cover .sub { left: 17mm; top: 236mm; font-family: var(--font-body); font-weight: 700; font-size: 20pt; }
+  .p-cover .en { left: 17mm; top: 248mm; font-family: var(--font-display); font-weight: 400; font-size: 9pt; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-2); }
+  .p-cover .bar { left: 17mm; right: 13mm; bottom: 18mm; height: 2.2mm; background: var(--ink); }
+
+  /* 02 · three numerals */
+  .p-facts .lead { left: 17mm; top: 26mm; width: 150mm; font-size: var(--fs-lead); font-family: var(--font-body); font-weight: 700; line-height: 1.5; }
+  .p-facts .row { left: 17mm; right: 13mm; height: 70mm; border-top: .3mm solid var(--ink); display: grid; grid-template-columns: 72mm 1fr; column-gap: 8mm; padding-top: 6mm; }
+  .p-facts .num { font-family: var(--font-display); font-weight: 800; font-size: 72pt; line-height: .85; color: var(--ink); }
+  .p-facts .num small { font-size: 16pt; font-weight: 700; margin-left: 2mm; }
+  .p-facts .desc h2 { font-family: var(--font-body); font-weight: 700; font-size: 15pt; margin: 0 0 3mm; }
+  .p-facts .desc p { font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); margin: 0; max-width: 100mm; }
+  .p-facts .row:nth-of-type(3) { border-bottom: .3mm solid var(--ink); }
+
+  /* 03 · ports */
+  .p-ports .photo { left: 17mm; top: 26mm; width: 70mm; }
+  .p-ports .photo img { width: 100%; display: block; }
+  .p-ports .head { left: 100mm; top: 26mm; right: 13mm; }
+  .p-ports h2 { font-family: var(--font-body); font-weight: 700; font-size: 24pt; margin: 0 0 6mm; }
+  .p-ports ol { list-style: none; margin: 0; padding: 0; counter-reset: p; }
+  .p-ports li { display: grid; grid-template-columns: 9mm 1fr; border-top: .25mm solid var(--rule); padding: 3.2mm 0; font-family: var(--font-body); font-size: var(--fs-body); }
+  .p-ports li:last-child { border-bottom: .25mm solid var(--rule); }
+  .p-ports li .n { font-family: var(--font-display); font-weight: 800; font-size: 11pt; color: var(--ink); }
+  .p-ports li b { font-weight: 700; color: var(--ink); }
+  .p-ports li span { color: var(--ink-2); }
+  .p-ports .note { left: 17mm; right: 13mm; bottom: 34mm; font-family: var(--font-body); font-size: 9.5pt; color: var(--ink-2); line-height: 1.6; border-top: .3mm solid var(--ink); padding-top: 3mm; }
+
+  /* 04 · install in three steps */
+  .p-install .still { left: 17mm; top: 26mm; width: 176mm; }
+  .p-install .still img { width: 100%; display: block; }
+  .p-install .steps { left: 17mm; right: 13mm; top: 140mm; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 6mm; }
+  .p-install .step .n { font-family: var(--font-display); font-weight: 800; font-size: 40pt; line-height: 1; border-top: 1.2mm solid var(--ink); padding-top: 3mm; }
+  .p-install .step h3 { font-family: var(--font-body); font-weight: 700; font-size: 13pt; margin: 3mm 0 2mm; }
+  .p-install .step p { font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); margin: 0; }
+  .p-install .legend { left: 17mm; right: 13mm; bottom: 34mm; display: grid; grid-template-columns: 1fr 1fr; column-gap: 6mm; font-family: var(--font-body); font-size: 9pt; }
+  .p-install .legend div { display: flex; align-items: center; gap: 3mm; }
+  .p-install .dot { width: 4mm; height: 4mm; border-radius: 50%; flex: none; }
+
+  /* 05 · spec table */
+  .p-spec h2 { left: 17mm; top: 26mm; font-family: var(--font-body); font-weight: 700; font-size: 24pt; margin: 0; }
+  .p-spec table { left: 17mm; right: 13mm; top: 48mm; width: 180mm; border-collapse: collapse; font-family: var(--font-body); font-size: 9.5pt; }
+  .p-spec td { border-top: .25mm solid var(--rule); padding: 2.8mm 2mm 2.8mm 0; vertical-align: top; }
+  .p-spec tr:last-child td { border-bottom: .25mm solid var(--ink); }
+  .p-spec td:first-child { width: 48mm; color: var(--ink); font-weight: 700; }
+  .p-spec td:last-child { color: var(--ink-2); }
+
+  /* 06 · back cover */
+  .p-back { background: var(--ink); color: var(--paper); }
+  .p-back h2 { left: 17mm; top: 34mm; right: 17mm; font-family: var(--font-display); font-weight: 800; font-size: 40pt; line-height: 1.02; margin: 0; letter-spacing: -.01em; }
+  .p-back .cta { left: 17mm; right: 17mm; top: 122mm; font-family: var(--font-body); font-size: 12pt; line-height: 1.6; color: var(--paper); }
+  .p-back .contact { left: 17mm; right: 17mm; bottom: 40mm; display: grid; grid-template-columns: 1fr 52mm; column-gap: 10mm; border-top: .3mm solid var(--paper); padding-top: 5mm; font-family: var(--font-body); font-size: 9.5pt; line-height: 1.8; }
+  .p-back .qr { width: 52mm; height: 52mm; border: .4mm dashed var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-label); font-size: 7.5pt; text-align: center; color: var(--paper); }
+
+  /* folio furniture: running head + page number on every page */
+  .run-head { top: 9mm; left: 17mm; right: 13mm; font-family: var(--font-label); font-size: 7pt; letter-spacing: .08em; color: var(--ink-2); display: flex; justify-content: space-between; }
+  .pn { bottom: 9mm; right: 13mm; font-family: var(--font-display); font-weight: 700; font-size: 8pt; color: var(--ink-2); }
+</style>
+</head>
+<body>
+
+<!-- 01 · cover -->
+<section class="page p-cover">
+  <div class="trim">
+    <div class="abs brand"><span class="tk">[[TK: 貴公司標誌]]</span></div>
+    <div class="abs edition">產品型錄<br><span class="tk">[[TK: 版次 / 年份]]</span></div>
+    <figure class="abs photo"><img src="img/front.png" alt="ARK-1252 無風扇工業電腦，正面接口與側面散熱鰭片"></figure>
+    <h1 class="abs">ARK-1252</h1>
+    <div class="abs sub">無風扇工業電腦</div>
+    <div class="abs en">Fanless Industrial PC</div>
+    <div class="abs bar"></div>
+  </div>
+</section>
+
+<!-- 02 · three facts, big numerals first -->
+<section class="page p-facts">
+  <div class="trim">
+    <div class="abs run-head"><span>ARK-1252 產品型錄</span><span>重點</span></div>
+    <p class="abs lead">不需要風扇，所有接口都在正面，接線和維護都在同一面完成。</p>
+    <div class="abs row" style="top:70mm">
+      <div class="num">0<small>風扇</small></div>
+      <div class="desc"><h2>無風扇設計</h2><p>機身兩側為直向散熱鰭片，靠機殼被動散熱，沒有可能積塵或故障的風扇。工作溫度範圍：<span class="tk">[[TK: 規格書]]</span></p></div>
+    </div>
+    <div class="abs row" style="top:142mm">
+      <div class="num">3<small>組網路</small></div>
+      <div class="desc"><h2>三組 LAN 與 USB，全部在正面</h2><p>LAN1、LAN2、LAN3 各自旁邊都有兩個 USB，另外還有 USB 7 與 Type-C，共 7 個 USB 加 1 個 Type-C。</p></div>
+    </div>
+    <div class="abs row" style="top:214mm">
+      <div class="num">2<small>組顯示</small></div>
+      <div class="desc"><h2>DP 與 HDMI 同在正面</h2><p>連接螢幕或監控畫面不必繞到背後。DIO（DB9）與音訊孔也在同一面。</p></div>
+    </div>
+    <div class="abs pn">02</div>
+  </div>
+</section>
+
+<!-- 03 · front ports, numbered in reading order -->
+<section class="page p-ports">
+  <div class="trim">
+    <div class="abs run-head"><span>ARK-1252 產品型錄</span><span>正面接口</span></div>
+    <figure class="abs photo"><img src="img/front.png" alt="ARK-1252 正面接口位置示意"></figure>
+    <div class="abs head">
+      <h2>正面接口，由上到下</h2>
+      <ol>
+        <li><span class="n">1</span><div><b>電源鍵</b> <span>開關機</span></div></li>
+        <li><span class="n">2</span><div><b>DIO（DB9）</b> <span>數位輸入輸出 <span class="tk">[[TK: 腳位與電壓]]</span></span></div></li>
+        <li><span class="n">3</span><div><b>音訊孔 ×2</b> <span>綠色與粉紅色 <span class="tk">[[TK: 功能確認]]</span></span></div></li>
+        <li><span class="n">4</span><div><b>LAN1 ＋ USB 1/2</b> <span>網路 1 與兩個 USB</span></div></li>
+        <li><span class="n">5</span><div><b>LAN2 ＋ USB 3/4</b> <span>網路 2 與兩個 USB</span></div></li>
+        <li><span class="n">6</span><div><b>LAN3 ＋ USB 5/6</b> <span>網路 3 與兩個 USB（藍色為 USB 3.0）</span></div></li>
+        <li><span class="n">7</span><div><b>USB 7 ＋ Type-C</b> <span>USB 與 Type-C 各一</span></div></li>
+        <li><span class="n">8</span><div><b>DP ＋ HDMI</b> <span>兩組顯示輸出</span></div></li>
+      </ol>
+    </div>
+    <p class="abs note">依產品照片整理。接口的速率、數量與規格以規格書為準。<span class="tk">[[TK: 依規格書確認所有接口參數後再印刷]]</span></p>
+    <div class="abs pn">03</div>
+  </div>
+</section>
+
+<!-- 04 · installation in three steps -->
+<section class="page p-install">
+  <div class="trim">
+    <div class="abs run-head"><span>ARK-1252 產品型錄</span><span>安裝</span></div>
+    <figure class="abs still"><img src="img/install.png" alt="以動畫示意：將網路線插入 ARK-1252 的 LAN1"></figure>
+    <div class="abs steps">
+      <div class="step"><div class="n">01</div><h3>插入網路線</h3><p>把 RJ45 網路線插進 LAN1 接口，插到底即可。</p></div>
+      <div class="step"><div class="n">02</div><h3>看綠燈</h3><p>Link 綠燈亮起，表示網路已連線。</p></div>
+      <div class="step"><div class="n">03</div><h3>看橘燈</h3><p>Activity 橘燈閃爍，表示正在傳輸資料。</p></div>
+    </div>
+    <div class="abs legend">
+      <div><span class="dot" style="background:var(--accent)"></span>綠燈：Link，網路已連線</div>
+      <div><span class="dot" style="background:var(--accent-2)"></span>橘燈閃爍：Activity，正在傳輸</div>
+    </div>
+    <div class="abs note" style="left:17mm;right:13mm;bottom:22mm;font-family:var(--font-body);font-size:9.5pt;color:var(--ink-2)">示意動畫截圖，非實機。LAN2、LAN3 的燈號 <span class="tk">[[TK: 依規格書確認]]</span></div>
+    <div class="abs pn">04</div>
+  </div>
+</section>
+
+<!-- 05 · specification -->
+<section class="page p-spec">
+  <div class="trim">
+    <div class="abs run-head"><span>ARK-1252 產品型錄</span><span>規格</span></div>
+    <h2 class="abs">規格</h2>
+    <table class="abs">
+      <tr><td>處理器</td><td><span class="tk">[[TK]]</span></td></tr>
+      <tr><td>記憶體</td><td><span class="tk">[[TK]]</span></td></tr>
+      <tr><td>儲存裝置</td><td><span class="tk">[[TK]]</span></td></tr>
+      <tr><td>作業系統</td><td><span class="tk">[[TK]]</span></td></tr>
+      <tr><td>網路</td><td>LAN × 3（RJ45）<span class="tk">[[TK: 速率與晶片]]</span></td></tr>
+      <tr><td>USB</td><td>USB × 7，Type-C × 1 <span class="tk">[[TK: 版本]]</span></td></tr>
+      <tr><td>顯示輸出</td><td>DP × 1、HDMI × 1 <span class="tk">[[TK: 最高解析度]]</span></td></tr>
+      <tr><td>DIO</td><td>DB9 <span class="tk">[[TK: 通道數]]</span></td></tr>
+      <tr><td>散熱</td><td>無風扇，機身兩側散熱鰭片</td></tr>
+      <tr><td>工作溫度</td><td><span class="tk">[[TK]]</span></td></tr>
+      <tr><td>尺寸</td><td><span class="tk">[[TK: 依規格書]]</span></td></tr>
+      <tr><td>重量</td><td><span class="tk">[[TK]]</span></td></tr>
+      <tr><td>電源</td><td><span class="tk">[[TK]]</span></td></tr>
+      <tr><td>安裝方式</td><td><span class="tk">[[TK]]</span></td></tr>
+      <tr><td>認證</td><td><span class="tk">[[TK]]</span></td></tr>
+    </table>
+    <div class="abs pn">05</div>
+  </div>
+</section>
+
+<!-- 06 · back cover: the purchase step -->
+<section class="page p-back">
+  <div class="trim">
+    <h2 class="abs">需要規格書、報價或樣機？</h2>
+    <p class="abs cta">告訴我們您的應用場景、需要的網路埠數量與安裝環境，我們會回覆適合的配置與報價。</p>
+    <div class="abs contact">
+      <div>
+        <div><span class="tk">[[TK: 公司名稱]]</span></div>
+        <div>電話　<span class="tk">[[TK]]</span></div>
+        <div>Email　<span class="tk">[[TK]]</span></div>
+        <div>網址　<span class="tk">[[TK]]</span></div>
+        <div>地址　<span class="tk">[[TK]]</span></div>
+      </div>
+      <div class="qr">QR 碼<br>索取規格書<br><span class="tk">[[TK]]</span></div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
