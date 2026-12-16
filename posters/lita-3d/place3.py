@@ -1,7 +1,7 @@
 import json, math, numpy as np
 ptsY=np.array([6.92,4.65,2.69]); ptsX=np.array([-0.757,-0.06,-0.118]); cf=np.polyfit(ptsY,ptsX,2)
 px=lambda Y: float(np.polyval(cf,Y))
-YAW=35
+YAW=0
 items=[
  # name, side, Y (footprint centre depth, m), lateral offset from path centre (m)
  ('EPC','L',5.95,1.20),('UNO','L',4.35,1.12),('AIR','L',3.05,0.98),

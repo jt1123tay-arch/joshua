@@ -13,7 +13,7 @@
     200.2
    ]
   ],
-  "sink": 10
+  "sink": 3
  },
  "AIR": {
   "kind": "cad",
@@ -29,7 +29,7 @@
     45.8
    ]
   ],
-  "sink": 9
+  "sink": 3
  },
  "UNO": {
   "kind": "cad",
@@ -62,7 +62,7 @@
     8.3
    ]
   ],
-  "sink": 9
+  "sink": 3
  },
  "ARK": {
   "kind": "cad",
@@ -95,7 +95,7 @@
     83.6
    ]
   ],
-  "sink": 10,
+  "sink": 3,
   "decal_front": true
  },
  "DS": {
@@ -105,7 +105,7 @@
    177,
    23
   ],
-  "sink": 4,
+  "sink": 2,
   "bevel": 2.0,
   "tex": {
    "front": "box/ds_front.png",
@@ -138,7 +138,7 @@
    188,
    44.2
   ],
-  "sink": 6,
+  "sink": 3,
   "bevel": 1.5,
   "tex": {
    "front": "box/epc_front.png",
