@@ -1,13 +1,17 @@
-/* 應用場景手冊 — A4 直式，三個跨頁（1|2、3|4、5|6）。單位 mm / pt。
-   品牌藍取自 Logo：#004280。 */
+/* Edge AI 應用案例 — A4 直式 6 頁，全部為案例頁（三個跨頁：1|2、3|4、5|6）。
+   單則頁：1、3、5、6；雙則頁：2、4。單位 mm / pt。品牌藍取自 Logo：#004280。 */
 @page { size: 210mm 297mm; margin: 0; }
 :root {
   --blue: #004280;
+  --blue-d: #00264D;
+  --blue-l: #1F6FC0;
+  --cyan: #3FA9F5;
+  --sky: #E8F0F9;
+  --sky-2: #D3E3F4;
   --paper: #FFFFFF;
   --ink: #15191E;
   --ink-2: #4B5560;
   --rule: #C9D2DC;
-  --tint: #EEF3F8;
   --font-display: "Archivo", "Noto Sans TC", sans-serif;
   --font-body: "Noto Sans TC", "Archivo", sans-serif;
 }
@@ -16,87 +20,83 @@ html, body { margin: 0; padding: 0; background: #fff; color: var(--ink); font-fa
 .page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: var(--paper); page-break-after: always; }
 .trim { position: absolute; inset: 0; }
 .abs { position: absolute; }
+svg.i { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
 
-/* 頁首：Logo、手冊名稱、八格進度、頁碼範圍 */
-.head { top: 9mm; left: 15mm; right: 15mm; height: 10mm; display: flex; align-items: center; gap: 4mm; font-size: 8pt; color: var(--ink-2); }
-.logo-s { height: 6mm; width: auto; }
-.doc { font-weight: 700; color: var(--ink); white-space: nowrap; }
+/* ---------- 頁首、頁尾 ---------- */
+.head { top: 9mm; left: 15mm; right: 15mm; height: 8mm; display: flex; align-items: center; gap: 4mm; font-size: 8pt; color: var(--ink-2); }
+.head .logo-s { height: 5.5mm; width: auto; }
+.head .doc { font-weight: 700; color: var(--ink); white-space: nowrap; }
+.head .doc em { font-style: normal; font-family: var(--font-display); font-weight: 400; color: var(--ink-2); margin-left: 2mm; letter-spacing: .06em; }
 .progress { display: flex; gap: 1.2mm; margin-left: auto; }
-.progress i { font-style: normal; display: inline-block; width: 8mm; height: 4.2mm; line-height: 4.2mm; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 6.5pt; background: #DFE6EE; color: var(--ink-2); }
+.progress i { font-style: normal; display: inline-block; width: 7.5mm; height: 4.2mm; line-height: 4.2mm; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 6.5pt; background: #DFE6EE; color: var(--ink-2); }
 .progress i.on { background: var(--blue); color: #fff; }
-.range { font-family: var(--font-display); font-weight: 700; color: var(--ink); white-space: nowrap; margin-left: 3mm; }
+.foot { left: 15mm; right: 15mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--ink-2); border-top: .25mm solid var(--rule); padding-top: 2mm; }
+.foot b { font-family: var(--font-display); color: var(--ink); }
 
-/* 1 · 封面 */
-.p-cover .field { left: 0; right: 0; top: 0; height: 182mm; background: var(--blue); color: #fff; padding: 22mm 18mm 0; }
-.p-cover .kicker { font-family: var(--font-display); font-weight: 700; font-size: 9pt; letter-spacing: .22em; text-transform: uppercase; opacity: .9; }
-.p-cover h1 { margin: 12mm 0 0; font-weight: 700; font-size: 44pt; line-height: 1.15; }
-.p-cover .lead { margin: 4mm 0 0; font-size: 13pt; line-height: 1.6; opacity: .95; }
-.p-cover .big { position: absolute; left: 14mm; bottom: 14mm; display: flex; align-items: baseline; gap: 5mm; }
-.p-cover .big span { font-family: var(--font-display); font-weight: 800; font-size: 150pt; line-height: .8; letter-spacing: -.03em; }
-.p-cover .big em { font-style: normal; font-weight: 700; font-size: 18pt; }
-.p-cover .facts { left: 18mm; right: 18mm; top: 198mm; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 8mm; border-top: .4mm solid var(--ink); padding-top: 5mm; }
-.p-cover .facts b { display: block; font-family: var(--font-display); font-weight: 800; font-size: 34pt; line-height: 1; color: var(--blue); }
-.p-cover .facts span { font-size: 10pt; color: var(--ink-2); }
-.p-cover .cover-note { left: 18mm; top: 236mm; width: 140mm; font-size: 10.5pt; line-height: 1.7; color: var(--ink-2); margin: 0; }
-.p-cover .cover-logo { left: 18mm; bottom: 16mm; width: 62mm; height: auto; }
+/* ---------- 情境帶（圖＋標題＋情境說明） ---------- */
+.hero { display: grid; background: linear-gradient(120deg, var(--blue) 0%, var(--blue-l) 100%); color: #fff; overflow: hidden; }
+.hero .pic { position: relative; overflow: hidden; }
+.hero .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero .pic .cap { position: absolute; left: 3mm; bottom: 2.5mm; font-size: 7pt; color: #fff; background: rgba(0, 38, 77, .7); padding: .6mm 1.8mm; }
+.illus { background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 .3mm, transparent .3mm 6mm),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 .3mm, transparent .3mm 6mm),
+    radial-gradient(circle at 35% 35%, #2C7BD6 0%, var(--blue) 50%, var(--blue-d) 100%); }
+.illus .big { position: absolute; color: #fff; opacity: .95; }
+.illus .ring { position: absolute; border: .5mm solid rgba(63,169,245,.55); border-radius: 50%; }
+.illus .chip { position: absolute; font-size: 7.5pt; font-weight: 700; color: #fff; background: rgba(255,255,255,.14); border: .3mm solid rgba(255,255,255,.45); padding: .8mm 2.2mm; white-space: nowrap; }
+.hero .txt { padding: 7mm 8mm; display: flex; flex-direction: column; }
+.hero .cat { display: flex; align-items: center; gap: 2.5mm; font-size: 8pt; font-weight: 700; letter-spacing: .04em; }
+.hero .cat b { font-family: var(--font-display); font-weight: 800; font-size: 11pt; background: #fff; color: var(--blue); padding: .3mm 1.8mm; }
+.hero .cat span.en { font-family: var(--font-display); font-weight: 400; opacity: .8; letter-spacing: .1em; text-transform: uppercase; }
+.hero h2 { margin: 3mm 0 3mm; font-weight: 700; line-height: 1.3; }
+.hero p { margin: 0; line-height: 1.7; opacity: .95; }
 
-/* 2 · 總覽：目錄、閱讀方式、索取資料 */
-.p-over h2 { left: 15mm; right: 15mm; top: 28mm; margin: 0; font-weight: 700; font-size: 22pt; line-height: 1.3; }
-.p-over .intro { left: 15mm; right: 15mm; top: 42mm; margin: 0; font-size: 10pt; line-height: 1.7; color: var(--ink-2); }
-.toc { left: 15mm; right: 15mm; top: 58mm; }
-.toc-row { display: grid; grid-template-columns: 14mm 1fr 52mm 14mm; align-items: center; height: 11mm; border-top: .25mm solid var(--rule); }
-.toc-row:last-child { border-bottom: .25mm solid var(--rule); }
-.toc-row .n { font-family: var(--font-display); font-weight: 800; font-size: 12pt; color: var(--blue); }
-.toc-row .t { font-weight: 700; font-size: 11pt; }
-.toc-row .t small { display: block; font-family: var(--font-display); font-weight: 400; font-size: 8pt; color: var(--ink-2); letter-spacing: .02em; }
-.toc-row .c { font-size: 9.5pt; color: var(--ink-2); }
-.toc-row .p { font-family: var(--font-display); font-weight: 700; font-size: 10pt; text-align: right; }
-.how { left: 15mm; top: 160mm; width: 88mm; }
-.how h4 { margin: 0 0 3mm; font-weight: 700; font-size: 11pt; color: var(--blue); }
-.how ol { margin: 0; padding: 0; list-style: none; }
-.how li { font-size: 10pt; line-height: 1.65; color: var(--ink-2); margin: 0 0 3.5mm; padding-left: 9mm; position: relative; }
-.how li::before { content: attr(data-n); position: absolute; left: 0; top: 0; font-family: var(--font-display); font-weight: 800; font-size: 13pt; color: var(--blue); }
-.how li b { color: var(--ink); }
-.more { left: 15mm; right: 15mm; top: 218mm; height: 56mm; background: var(--tint); padding: 8mm; display: flex; justify-content: space-between; align-items: center; gap: 8mm; }
-.more h4 { margin: 0 0 3mm; font-weight: 700; font-size: 15pt; }
-.more p { margin: 0; font-size: 10pt; line-height: 1.7; color: var(--ink-2); max-width: 110mm; }
+/* 區塊標籤 */
+.lbl { display: inline-block; font-family: var(--font-display); font-weight: 700; font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase; color: var(--blue-l); border-bottom: .4mm solid var(--blue-l); padding-bottom: .5mm; margin-bottom: 1.8mm; }
+.lbl i { font-style: normal; font-family: var(--font-body); letter-spacing: 0; margin-left: 1.5mm; color: var(--blue); }
+.sec p { margin: 0; font-size: 9.5pt; line-height: 1.65; color: var(--ink-2); }
+.sec ul { margin: 0; padding: 0; list-style: none; }
+.sec li { position: relative; padding-left: 4.5mm; font-size: 9.5pt; line-height: 1.6; color: var(--ink); margin-bottom: .8mm; }
+.sec li::before { content: ""; position: absolute; left: 0; top: 2.1mm; width: 2mm; height: 2mm; background: var(--blue); }
 
-/* QR 占位（連結待提供） */
-.qr { margin: 0; width: 30mm; text-align: center; flex: none; }
-.qr .box { width: 30mm; height: 30mm; border: .4mm dashed var(--blue); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 8pt; color: var(--blue); }
-.qr figcaption { font-size: 8pt; color: var(--ink-2); margin-top: 1.5mm; }
+/* 系統架構圖面板 */
+.arch { background: var(--sky); padding: 4mm 4mm 2mm; display: flex; flex-direction: column; }
+.arch .arch-h { font-weight: 700; font-size: 9pt; color: var(--blue); display: flex; justify-content: space-between; }
+.arch .arch-h span { font-family: var(--font-display); font-weight: 400; font-size: 7.5pt; color: var(--ink-2); letter-spacing: .08em; text-transform: uppercase; }
+.arch svg.d { flex: 1; width: 100%; min-height: 0; display: block; }
+svg.d text { font-family: "Noto Sans TC", "Archivo", sans-serif; }
 
-/* 3–6 · 主題頁 */
-.stack { left: 15mm; right: 15mm; top: 27mm; bottom: 14mm; display: flex; flex-direction: column; gap: 7mm; }
-.topic { border-top: .9mm solid var(--blue); padding-top: 4.5mm; flex: 1 1 0; display: flex; flex-direction: column; }
-.t-top { display: flex; gap: 5mm; align-items: flex-start; }
-.num { font-family: var(--font-display); font-weight: 800; font-size: 44pt; line-height: .9; color: var(--blue); letter-spacing: -.02em; }
-.t-id { padding-top: 1mm; }
-.dom { font-family: var(--font-display); font-weight: 700; font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: var(--blue); }
-.dom span { color: var(--ink-2); font-weight: 400; margin-left: 2mm; letter-spacing: .04em; }
-.topic h3 { margin: 1.4mm 0 0; font-weight: 700; font-size: 15.5pt; line-height: 1.35; }
-.scene { margin: 4mm 0 6mm; font-size: 11pt; line-height: 1.7; color: var(--ink-2); }
-.flow { display: grid; grid-template-columns: 1fr 6mm 1fr 6mm 1fr; align-items: stretch; background: var(--tint); }
-.node { padding: 4mm 4.5mm; display: flex; flex-direction: column; justify-content: center; gap: 1.5mm; min-height: 27mm; }
-.node small { font-weight: 700; font-size: 8pt; color: var(--blue); }
-.node span { font-size: 10.5pt; line-height: 1.4; color: var(--ink); }
-.node.hub { background: var(--blue); }
-.node.hub small { color: #fff; }
-.node.hub span { color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 13pt; letter-spacing: .01em; }
-.arrow { display: flex; align-items: center; justify-content: center; font-size: 14pt; color: var(--blue); font-weight: 700; }
-.t-foot { margin-top: auto; padding-top: 4mm; display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; }
-.meta { flex: 1; min-width: 0; font-size: 9.5pt; line-height: 1.7; color: var(--ink-2); }
-.meta b { color: var(--ink); }
+/* QR */
+.qr { margin: 0; text-align: center; flex: none; }
+.qr img { display: block; }
+.qr figcaption { font-size: 7pt; color: var(--ink-2); margin-top: 1mm; line-height: 1.3; }
 
-/* 總覽：圖塊導覽（參考九宮格式的主題索引） */
-.tiles { left: 15mm; right: 15mm; top: 58mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
-.tile { height: 40mm; background: var(--tint); border-top: 1.2mm solid var(--blue); padding: 4mm; display: flex; flex-direction: column; justify-content: space-between; }
-.tile .tn { font-family: var(--font-display); font-weight: 800; font-size: 22pt; line-height: 1; color: var(--blue); }
-.tile .tt { font-weight: 700; font-size: 11pt; line-height: 1.35; }
-.tile .te { font-family: var(--font-display); font-size: 8pt; color: var(--ink-2); line-height: 1.3; }
-.tile .tp { font-weight: 700; font-size: 8.5pt; color: var(--ink-2); }
+/* ---------- 單則頁 ---------- */
+.solo .hero { left: 15mm; right: 15mm; top: 21mm; height: 92mm; grid-template-columns: 84mm 1fr; }
+.solo .hero h2 { font-size: 20pt; }
+.solo .hero p { font-size: 9.5pt; }
+.solo .hero .num { margin-top: auto; font-family: var(--font-display); font-weight: 800; font-size: 40pt; line-height: .8; opacity: .25; text-align: right; }
+.solo .body { left: 15mm; right: 15mm; top: 119mm; height: 110mm; display: grid; grid-template-columns: 80mm 1fr; column-gap: 7mm; }
+.solo .col { display: flex; flex-direction: column; gap: 4.5mm; }
+.solo .keys { left: 15mm; right: 15mm; top: 236mm; height: 40mm; display: grid; grid-template-columns: 1fr 30mm; column-gap: 7mm; border-top: .9mm solid var(--blue); padding-top: 4mm; }
+.solo .keys .kh { font-weight: 700; font-size: 10pt; color: var(--ink); margin-bottom: 3mm; }
+.solo .keys .kg { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 4mm; }
+.solo .key { display: flex; flex-direction: column; gap: 1.5mm; }
+.solo .key .ic { width: 10mm; height: 10mm; color: var(--blue-l); }
+.solo .key span { font-size: 9pt; font-weight: 700; line-height: 1.4; }
+.solo .keys .qr img { width: 26mm; height: 26mm; }
 
-/* QR 示意圖（尺寸固定，不撐開版面） */
-.qr { margin: 0; width: 28mm; flex: none; text-align: center; }
-.qr img { display: block; width: 28mm; height: 28mm; }
-.qr figcaption { font-size: 8pt; color: var(--ink-2); margin-top: 1.5mm; line-height: 1.4; }
+/* ---------- 雙則頁 ---------- */
+.stack { left: 15mm; right: 15mm; top: 21mm; bottom: 16mm; display: flex; flex-direction: column; gap: 7mm; }
+.story { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
+.duo .hero { height: 50mm; flex: none; grid-template-columns: 62mm 1fr; }
+.duo .hero .txt { padding: 5.5mm 7mm; }
+.duo .hero h2 { font-size: 14.5pt; margin: 2.2mm 0 2mm; }
+.duo .hero p { font-size: 9pt; line-height: 1.6; }
+.duo .lower { flex: 1; min-height: 0; margin-top: 4.5mm; display: grid; grid-template-columns: 86mm 1fr; column-gap: 6mm; }
+.duo .col { display: flex; flex-direction: column; gap: 3mm; min-height: 0; }
+.duo .sec p, .duo .sec li { font-size: 9pt; }
+.duo .more { margin-top: auto; display: flex; align-items: center; gap: 3mm; }
+.duo .more .qr img { width: 15mm; height: 15mm; }
+.duo .more p { margin: 0; font-size: 8pt; color: var(--ink-2); line-height: 1.5; }
