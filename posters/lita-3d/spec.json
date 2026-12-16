@@ -1,0 +1,157 @@
+{
+ "MIC": {
+  "kind": "cad",
+  "path": "mic3d/micV.obj",
+  "decal": [
+   "decal/mic_front.png",
+   [
+    -78.3,
+    0.0
+   ],
+   [
+    5.2,
+    200.2
+   ]
+  ],
+  "sink": 10
+ },
+ "AIR": {
+  "kind": "cad",
+  "path": "air3d/air.obj",
+  "decal": [
+   "decal/air_front.png",
+   [
+    -10,
+    180
+   ],
+   [
+    -5.8,
+    45.8
+   ]
+  ],
+  "sink": 9
+ },
+ "UNO": {
+  "kind": "cad",
+  "path": "uno3d/uno.obj",
+  "R": [
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    -1
+   ],
+   [
+    0,
+    1,
+    0
+   ]
+  ],
+  "decal": [
+   "decal/uno_front.png",
+   [
+    -112,
+    112
+   ],
+   [
+    -45.5,
+    8.3
+   ]
+  ],
+  "sink": 9
+ },
+ "ARK": {
+  "kind": "cad",
+  "path": "ark3d/ark.obj",
+  "R": [
+   [
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    1,
+    0
+   ],
+   [
+    -1,
+    0,
+    0
+   ]
+  ],
+  "decal": [
+   "box/ark_front.png",
+   [
+    -35.4,
+    25.0
+   ],
+   [
+    -88.4,
+    83.6
+   ]
+  ],
+  "sink": 10,
+  "decal_front": true
+ },
+ "DS": {
+  "kind": "box",
+  "dims": [
+   180,
+   177,
+   23
+  ],
+  "sink": 4,
+  "bevel": 2.0,
+  "tex": {
+   "front": "box/ds_front.png",
+   "right": "box/ds_right.png",
+   "top": "box/ds_top.png"
+  },
+  "col": {
+   "default": [
+    0.62,
+    0.63,
+    0.66,
+    0.35,
+    0.6
+   ],
+   "bottom": [
+    0.05,
+    0.05,
+    0.05
+   ]
+  },
+  "snow_thr": [
+   0.76,
+   0.79
+  ]
+ },
+ "EPC": {
+  "kind": "box",
+  "dims": [
+   188,
+   188,
+   44.2
+  ],
+  "sink": 6,
+  "bevel": 1.5,
+  "tex": {
+   "front": "box/epc_front.png",
+   "left": "box/epc_left.png"
+  },
+  "col": {
+   "default": [
+    0.035,
+    0.035,
+    0.04,
+    0.45,
+    0.0
+   ]
+  }
+ }
+}
