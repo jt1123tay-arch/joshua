@@ -1,4 +1,8 @@
 <!doctype html>
+<!-- 應用場景手冊 · 草稿 v0.2
+     A4 直式，6 頁，三個跨頁（1|2、3|4、5|6）。
+     內容為通用的應用場景說明，不引用任何外部資料清單。
+     [[TK: …]] 標示待提供的型號、連結與聯絡資訊。 -->
 <html data-size="A4" lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -8,393 +12,285 @@
 </head>
 <body>
 
-<!-- 1 · cover -->
+<!-- 1 · 封面 -->
 <section class="page p-cover">
   <div class="trim">
     <div class="abs field">
       <div class="kicker">Application Stories</div>
       <h1>應用場景手冊</h1>
-      <p class="lead">從現場資料到決策的八個應用主題</p>
+      <p class="lead">工業現場的八個應用主題，從感測到決策</p>
       <div class="big"><span>08</span><em>個應用主題</em></div>
     </div>
-    <div class="abs stats">
-      <div><b>87</b><span>則案例</span></div>
-      <div><b>18</b><span>個應用領域</span></div>
-      <div><b>3</b><span>級證據標示</span></div>
+    <div class="abs facts">
+      <div><b>08</b><span>應用主題</span></div>
+      <div><b>03</b><span>個跨頁</span></div>
+      <div><b>06</b><span>頁</span></div>
     </div>
-    <p class="abs cover-note">每則案例都標明證據等級，讓讀者分得清楚哪些已經在現場採用，哪些只是應用設計。</p>
+    <p class="abs cover-note">每個主題都以同一種方式呈現：場景、資料如何流動、以及可以再深入了解的頁面。</p>
     <img class="abs cover-logo" src="img/logo-trim.png" alt="ADVANTECH">
   </div>
 </section>
 
-<!-- 2 · how to read, statistics, overview QR -->
+<!-- 2 · 總覽：目錄、閱讀方式、索取資料 -->
 <section class="page p-over">
   <div class="trim">
-    
     <div class="abs head">
       <img class="logo-s" src="img/logo-trim.png" alt="">
       <span class="doc">應用場景手冊</span>
-      <div class="progress"><i class="">01</i><i class="">02</i><i class="">03</i><i class="">04</i><i class="">05</i><i class="">06</i><i class="">07</i><i class="">08</i></div>
+      <div class="progress"><i>01</i><i>02</i><i>03</i><i>04</i><i>05</i><i>06</i><i>07</i><i>08</i></div>
       <span class="range">總覽</span>
     </div>
-    <h2 class="abs">8 個應用主題，依案例數排序</h2>
-    <p class="abs intro">數字是涵蓋該領域的案例數。一則案例可同時屬於多個領域，所以各列加總會大於 87。</p>
-    <div class="abs bars">
-        <div class="bar-row">
-          <span class="bn">01</span>
-          <span class="bl">自動化<small>Automation</small></span>
-          <span class="bt"><i style="width:100%"></i></span>
-          <span class="bv">25</span>
-        </div>
-        <div class="bar-row">
-          <span class="bn">02</span>
-          <span class="bl">交通物流<small>Transport &amp; Logistics</small></span>
-          <span class="bt"><i style="width:72%"></i></span>
-          <span class="bv">18</span>
-        </div>
-        <div class="bar-row">
-          <span class="bn">03</span>
-          <span class="bl">零售餐飲<small>Retail &amp; Dining</small></span>
-          <span class="bt"><i style="width:72%"></i></span>
-          <span class="bv">18</span>
-        </div>
-        <div class="bar-row">
-          <span class="bn">04</span>
-          <span class="bl">機器人<small>Robotics</small></span>
-          <span class="bt"><i style="width:52%"></i></span>
-          <span class="bv">13</span>
-        </div>
-        <div class="bar-row">
-          <span class="bn">05</span>
-          <span class="bl">能源<small>Energy</small></span>
-          <span class="bt"><i style="width:32%"></i></span>
-          <span class="bv">8</span>
-        </div>
-        <div class="bar-row">
-          <span class="bn">06</span>
-          <span class="bl">安全<small>Safety &amp; Security</small></span>
-          <span class="bt"><i style="width:28%"></i></span>
-          <span class="bv">7</span>
-        </div>
-        <div class="bar-row">
-          <span class="bn">07</span>
-          <span class="bl">自助服務<small>Self-Service</small></span>
-          <span class="bt"><i style="width:24%"></i></span>
-          <span class="bv">6</span>
-        </div>
-        <div class="bar-row">
-          <span class="bn">08</span>
-          <span class="bl">醫療<small>Medical</small></span>
-          <span class="bt"><i style="width:20%"></i></span>
-          <span class="bv">5</span>
-        </div></div>
+    <h2 class="abs">八個應用主題</h2>
+    <p class="abs intro">依產業場景排列。讀者可以先看目錄找到相關主題，再依頁碼閱讀。</p>
+    <div class="abs toc">
+      <div class="toc-row"><span class="n">01</span><span class="t">工廠自動化<small>Factory Automation</small></span><span class="c">產線檢測與設備監控</span><span class="p">03</span></div>
+      <div class="toc-row"><span class="n">02</span><span class="t">機器人與自動搬運<small>Robotics &amp; AMR</small></span><span class="c">現場判斷、即時控制</span><span class="p">03</span></div>
+      <div class="toc-row"><span class="n">03</span><span class="t">能源與設備監控<small>Energy &amp; Utilities</small></span><span class="c">場站資料與遠端監看</span><span class="p">04</span></div>
+      <div class="toc-row"><span class="n">04</span><span class="t">交通與物流<small>Transport &amp; Logistics</small></span><span class="c">站場資訊與多螢幕管理</span><span class="p">04</span></div>
+      <div class="toc-row"><span class="n">05</span><span class="t">零售與數位看板<small>Retail &amp; Digital Signage</small></span><span class="c">多店內容集中更新</span><span class="p">05</span></div>
+      <div class="toc-row"><span class="n">06</span><span class="t">自助服務<small>Self-Service</small></span><span class="c">取號、報到與交易機台</span><span class="p">05</span></div>
+      <div class="toc-row"><span class="n">07</span><span class="t">安全監控<small>Safety &amp; Security</small></span><span class="c">本地影像分析與即時告警</span><span class="p">06</span></div>
+      <div class="toc-row"><span class="n">08</span><span class="t">醫療影像與設備<small>Medical Imaging</small></span><span class="c">院內影像運算與流程整合</span><span class="p">06</span></div>
+    </div>
     <div class="abs how">
       <h4>怎麼讀每個主題</h4>
       <ol>
-        <li><b>先看標題與場景</b>　標題取自案例原文，場景是現場要解決的問題。</li>
-        <li><b>再看三個節點</b>　現場資料進入邊緣運算，型號是實際執行的機器。</li>
-        <li><b>最後看證據等級</b>　確認它是已採用、業者描述或應用設計。</li>
+        <li data-n="1"><b>先看標題與場景</b>　標題說明要解決的問題，場景說明現場的情況。</li>
+        <li data-n="2"><b>再看三個節點</b>　現場資料進入邊緣運算，結果再回到顯示或控制。</li>
+        <li data-n="3"><b>最後掃描 QR</b>　進入對應的產品或案例頁面，了解細節。</li>
       </ol>
     </div>
-    <div class="abs legend">
-      <h4>證據等級</h4>
-      <div class="lg"><span class="tier t1">具名導入</span><span class="lgt">有具名的客戶或政府單位在使用</span><b>16</b></div><div class="lg"><span class="tier t2">業者描述</span><span class="lgt">原文描述應用或採用，客戶未具名</span><b>28</b></div><div class="lg"><span class="tier t3">應用設計</span><span class="lgt">應用設計或情境示意，未證實部署</span><b>43</b></div>
-    </div>
     <div class="abs more">
-      <div class="more-text">
-        <h4>想看全部 87 則案例？</h4>
-        <p>掃描右側 QR，進入研華案例總覽頁，依領域與產品型號搜尋。</p>
+      <div>
+        <h4>想看完整的應用與規格？</h4>
+        <p>掃描右側 QR，進入產品與應用總覽頁。<span>[[TK: 連結]]</span></p>
       </div>
-      <figure class="qr"><img src="img/qr/overview.png" alt="案例總覽 QR"><figcaption>掃描：案例總覽</figcaption></figure>
+      <figure class="qr"><div class="box">QR<br>[[TK]]</div><figcaption>掃描：總覽頁</figcaption></figure>
     </div>
   </div>
 </section>
 
-<!-- 3 · topics 01–02 -->
+<!-- 3 · 主題 01–02 -->
 <section class="page p-topics">
   <div class="trim">
-    
     <div class="abs head">
       <img class="logo-s" src="img/logo-trim.png" alt="">
       <span class="doc">應用場景手冊</span>
-      <div class="progress"><i class="on">01</i><i class="on">02</i><i class="">03</i><i class="">04</i><i class="">05</i><i class="">06</i><i class="">07</i><i class="">08</i></div>
+      <div class="progress"><i class="on">01</i><i class="on">02</i><i>03</i><i>04</i><i>05</i><i>06</i><i>07</i><i>08</i></div>
       <span class="range">01–02 / 08</span>
     </div>
     <div class="abs stack">
-    <article class="topic">
-      <div class="t-top">
-        <div class="num">01</div>
-        <div class="t-id">
-          <div class="dom">自動化 <span>Automation</span></div>
-          <h3>機械手臂 AI 外觀瑕疵檢測</h3>
+      <article class="topic">
+        <div class="t-top">
+          <div class="num">01</div>
+          <div class="t-id">
+            <div class="dom">工廠自動化 <span>Factory Automation</span></div>
+            <h3>產線上的即時檢測與設備監控</h3>
+          </div>
         </div>
-      </div>
-      <p class="scene">機器人視覺設備廠商使用 AI 與機械手臂檢測搪瓷產品氣泡及裂紋。</p>
-      <div class="flow">
-        <div class="node"><small>現場資料</small><span>感測、影像或現場訊號</span></div>
-        <div class="arrow">→</div>
-        <div class="node hub"><small>邊緣運算</small><span>AIR-300</span></div>
-        <div class="arrow">→</div>
-        <div class="node"><small>結果與動作</small><span>顯示、通知或控制</span></div>
-      </div>
-      <div class="t-foot">
-        <div class="meta">
-          <span class="tier t2">業者描述</span>
-          <span class="tier-note">原文描述應用或採用，客戶未具名</span>
-          <p class="count">本主題共 25 則案例</p>
-          <ul class="related"><li><b>A01</b> CNC 設備與工業資安</li><li><b>A02</b> 半導體設備及晶圓檢測</li></ul>
+        <p class="scene">機台需要在現場即時判斷品質與狀態。運算放在設備旁邊，才能在短時間內回應，不必把所有資料送回機房。</p>
+        <div class="flow">
+          <div class="node"><small>現場資料</small><span>攝影機、感測器或設備訊號</span></div>
+          <div class="arrow">→</div>
+          <div class="node hub"><small>邊緣運算</small><span>[[TK: 型號]]</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><small>結果與動作</small><span>顯示、通知或控制</span></div>
         </div>
-        <figure class="qr">
-          <img src="img/qr/01.png" alt="主題 1 來源 QR">
-          <figcaption>掃描：來源頁面</figcaption>
-        </figure>
-      </div>
-    </article>
-    <article class="topic">
-      <div class="t-top">
-        <div class="num">02</div>
-        <div class="t-id">
-          <div class="dom">交通物流 <span>Transport &amp; Logistics</span></div>
-          <h3>新加坡 SMRT 巴士總站設備管理</h3>
+        <div class="t-foot">
+          <div class="meta"><b>重點</b>　貼近機台、低延遲、可長時間運作</div>
+          <figure class="qr"><div class="box">QR<br>[[TK]]</div><figcaption>掃描：相關頁面</figcaption></figure>
         </div>
-      </div>
-      <p class="scene">SMRT 在指定巴士總站採用 ARK-3510L 及 DeviceOn 遠端管理。</p>
-      <div class="flow">
-        <div class="node"><small>現場資料</small><span>感測、影像或現場訊號</span></div>
-        <div class="arrow">→</div>
-        <div class="node hub"><small>邊緣運算</small><span>ARK-3510L</span></div>
-        <div class="arrow">→</div>
-        <div class="node"><small>結果與動作</small><span>顯示、通知或控制</span></div>
-      </div>
-      <div class="t-foot">
-        <div class="meta">
-          <span class="tier t1">具名導入</span>
-          <span class="tier-note">有具名的客戶或政府單位在使用</span>
-          <p class="count">本主題共 18 則案例</p>
-          <ul class="related"><li><b>P03</b> 智慧城市交通與公共安全監控牆</li><li><b>R04</b> 新加坡社區自主包裹配送機器人</li></ul>
+      </article>
+      <article class="topic">
+        <div class="t-top">
+          <div class="num">02</div>
+          <div class="t-id">
+            <div class="dom">機器人與自動搬運 <span>Robotics &amp; AMR</span></div>
+            <h3>機器人在現場自己做判斷</h3>
+          </div>
         </div>
-        <figure class="qr">
-          <img src="img/qr/02.png" alt="主題 2 來源 QR">
-          <figcaption>掃描：來源頁面</figcaption>
-        </figure>
-      </div>
-    </article></div>
+        <p class="scene">移動式機器人與機械手臂依靠感測資料規劃路徑與動作。本地運算能減少對網路的依賴，讓動作更穩定。</p>
+        <div class="flow">
+          <div class="node"><small>現場資料</small><span>相機、雷達或力覺感測</span></div>
+          <div class="arrow">→</div>
+          <div class="node hub"><small>邊緣運算</small><span>[[TK: 型號]]</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><small>結果與動作</small><span>路徑規劃、抓取或停止</span></div>
+        </div>
+        <div class="t-foot">
+          <div class="meta"><b>重點</b>　多感測器融合、即時控制</div>
+          <figure class="qr"><div class="box">QR<br>[[TK]]</div><figcaption>掃描：相關頁面</figcaption></figure>
+        </div>
+      </article>
+    </div>
   </div>
 </section>
 
-<!-- 4 · topics 03–04 -->
+<!-- 4 · 主題 03–04 -->
 <section class="page p-topics">
   <div class="trim">
-    
     <div class="abs head">
       <img class="logo-s" src="img/logo-trim.png" alt="">
       <span class="doc">應用場景手冊</span>
-      <div class="progress"><i class="">01</i><i class="">02</i><i class="on">03</i><i class="on">04</i><i class="">05</i><i class="">06</i><i class="">07</i><i class="">08</i></div>
+      <div class="progress"><i>01</i><i>02</i><i class="on">03</i><i class="on">04</i><i>05</i><i>06</i><i>07</i><i>08</i></div>
       <span class="range">03–04 / 08</span>
     </div>
     <div class="abs stack">
-    <article class="topic">
-      <div class="t-top">
-        <div class="num">03</div>
-        <div class="t-id">
-          <div class="dom">零售餐飲 <span>Retail &amp; Dining</span></div>
-          <h3>美國連鎖餐飲數位菜單</h3>
+      <article class="topic">
+        <div class="t-top">
+          <div class="num">03</div>
+          <div class="t-id">
+            <div class="dom">能源與設備監控 <span>Energy &amp; Utilities</span></div>
+            <h3>電力與設施的資料，一眼看清</h3>
+          </div>
         </div>
-      </div>
-      <p class="scene">案例集描述連鎖餐飲業者將傳統菜單升級為多店數位菜單；</p>
-      <div class="flow">
-        <div class="node"><small>現場資料</small><span>感測、影像或現場訊號</span></div>
-        <div class="arrow">→</div>
-        <div class="node hub"><small>邊緣運算</small><span>DS-570</span></div>
-        <div class="arrow">→</div>
-        <div class="node"><small>結果與動作</small><span>顯示、通知或控制</span></div>
-      </div>
-      <div class="t-foot">
-        <div class="meta">
-          <span class="tier t2">業者描述</span>
-          <span class="tier-note">原文描述應用或採用，客戶未具名</span>
-          <p class="count">本主題共 18 則案例</p>
-          <ul class="related"><li><b>S01</b> AI 個人化零售數位看板</li><li><b>S03</b> 跨場館多螢幕顯示管理</li></ul>
+        <p class="scene">變電、儲能與太陽能場站需要持續收集設備資料，並集中呈現狀態與異常，讓管理者可以遠端掌握全局。</p>
+        <div class="flow">
+          <div class="node"><small>現場資料</small><span>電表、逆變器或儲能系統訊號</span></div>
+          <div class="arrow">→</div>
+          <div class="node hub"><small>邊緣運算</small><span>[[TK: 型號]]</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><small>結果與動作</small><span>狀態看板、異常告警</span></div>
         </div>
-        <figure class="qr">
-          <img src="img/qr/03.png" alt="主題 3 來源 QR">
-          <figcaption>掃描：來源頁面</figcaption>
-        </figure>
-      </div>
-    </article>
-    <article class="topic">
-      <div class="t-top">
-        <div class="num">04</div>
-        <div class="t-id">
-          <div class="dom">機器人 <span>Robotics</span></div>
-          <h3>新加坡社區自主包裹配送機器人</h3>
+        <div class="t-foot">
+          <div class="meta"><b>重點</b>　資料收集、狀態看板、遠端監看</div>
+          <figure class="qr"><div class="box">QR<br>[[TK]]</div><figcaption>掃描：相關頁面</figcaption></figure>
         </div>
-      </div>
-      <p class="scene">搭配相機及 LiDAR 處理定位、避障與自主配送。</p>
-      <div class="flow">
-        <div class="node"><small>現場資料</small><span>感測、影像或現場訊號</span></div>
-        <div class="arrow">→</div>
-        <div class="node hub"><small>邊緣運算</small><span>AIR-030</span></div>
-        <div class="arrow">→</div>
-        <div class="node"><small>結果與動作</small><span>顯示、通知或控制</span></div>
-      </div>
-      <div class="t-foot">
-        <div class="meta">
-          <span class="tier t2">業者描述</span>
-          <span class="tier-note">原文描述應用或採用，客戶未具名</span>
-          <p class="count">本主題共 13 則案例</p>
-          <ul class="related"><li><b>R01</b> AI 神經外科手術機器人</li><li><b>R02</b> 美國手術機器人企業研發平台</li></ul>
+      </article>
+      <article class="topic">
+        <div class="t-top">
+          <div class="num">04</div>
+          <div class="t-id">
+            <div class="dom">交通與物流 <span>Transport &amp; Logistics</span></div>
+            <h3>站場與車輛資訊，即時到達旅客眼前</h3>
+          </div>
         </div>
-        <figure class="qr">
-          <img src="img/qr/04.png" alt="主題 4 來源 QR">
-          <figcaption>掃描：來源頁面</figcaption>
-        </figure>
-      </div>
-    </article></div>
+        <p class="scene">車站、機場與物流場站需要即時的班次、導引與設備狀態。多處的顯示與設備要能統一管理，減少現場巡檢。</p>
+        <div class="flow">
+          <div class="node"><small>現場資料</small><span>班次、位置與設備狀態</span></div>
+          <div class="arrow">→</div>
+          <div class="node hub"><small>邊緣運算</small><span>[[TK: 型號]]</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><small>結果與動作</small><span>多螢幕顯示與遠端維護</span></div>
+        </div>
+        <div class="t-foot">
+          <div class="meta"><b>重點</b>　多螢幕管理、遠端維護</div>
+          <figure class="qr"><div class="box">QR<br>[[TK]]</div><figcaption>掃描：相關頁面</figcaption></figure>
+        </div>
+      </article>
+    </div>
   </div>
 </section>
 
-<!-- 5 · topics 05–06 -->
+<!-- 5 · 主題 05–06 -->
 <section class="page p-topics">
   <div class="trim">
-    
     <div class="abs head">
       <img class="logo-s" src="img/logo-trim.png" alt="">
       <span class="doc">應用場景手冊</span>
-      <div class="progress"><i class="">01</i><i class="">02</i><i class="">03</i><i class="">04</i><i class="on">05</i><i class="on">06</i><i class="">07</i><i class="">08</i></div>
+      <div class="progress"><i>01</i><i>02</i><i>03</i><i>04</i><i class="on">05</i><i class="on">06</i><i>07</i><i>08</i></div>
       <span class="range">05–06 / 08</span>
     </div>
     <div class="abs stack">
-    <article class="topic">
-      <div class="t-top">
-        <div class="num">05</div>
-        <div class="t-id">
-          <div class="dom">能源 <span>Energy</span></div>
-          <h3>GIGATEK 多棟建築能源資訊看板</h3>
+      <article class="topic">
+        <div class="t-top">
+          <div class="num">05</div>
+          <div class="t-id">
+            <div class="dom">零售與數位看板 <span>Retail &amp; Digital Signage</span></div>
+            <h3>店內每一面螢幕，都能換內容</h3>
+          </div>
         </div>
-      </div>
-      <p class="scene">將各部門用電資訊顯示在多螢幕系統，供管理者掌握用電情況。</p>
-      <div class="flow">
-        <div class="node"><small>現場資料</small><span>感測、影像或現場訊號</span></div>
-        <div class="arrow">→</div>
-        <div class="node hub"><small>邊緣運算</small><span>DS-570</span></div>
-        <div class="arrow">→</div>
-        <div class="node"><small>結果與動作</small><span>顯示、通知或控制</span></div>
-      </div>
-      <div class="t-foot">
-        <div class="meta">
-          <span class="tier t1">具名導入</span>
-          <span class="tier-note">有具名的客戶或政府單位在使用</span>
-          <p class="count">本主題共 8 則案例</p>
-          <ul class="related"><li><b>A09</b> 半導體製程排放與能源監控</li><li><b>E01</b> 儲能櫃監控與資料分析</li></ul>
+        <p class="scene">零售店與餐廳以數位看板傳達促銷與菜單。內容需要依時段或門市集中更新，各店的畫面仍保持一致。</p>
+        <div class="flow">
+          <div class="node"><small>現場資料</small><span>時段、庫存或門市排程</span></div>
+          <div class="arrow">→</div>
+          <div class="node hub"><small>邊緣運算</small><span>[[TK: 型號]]</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><small>結果與動作</small><span>看板內容即時切換</span></div>
         </div>
-        <figure class="qr">
-          <img src="img/qr/05.png" alt="主題 5 來源 QR">
-          <figcaption>掃描：來源頁面</figcaption>
-        </figure>
-      </div>
-    </article>
-    <article class="topic">
-      <div class="t-top">
-        <div class="num">06</div>
-        <div class="t-id">
-          <div class="dom">安全 <span>Safety &amp; Security</span></div>
-          <h3>美國公共場所 AI 安全檢查</h3>
+        <div class="t-foot">
+          <div class="meta"><b>重點</b>　內容集中管理、多店一致</div>
+          <figure class="qr"><div class="box">QR<br>[[TK]]</div><figcaption>掃描：相關頁面</figcaption></figure>
         </div>
-      </div>
-      <p class="scene">搭配 EAI-1200 AI 加速模組，進行公共場所物品安檢與危險物辨識。</p>
-      <div class="flow">
-        <div class="node"><small>現場資料</small><span>感測、影像或現場訊號</span></div>
-        <div class="arrow">→</div>
-        <div class="node hub"><small>邊緣運算</small><span>ARK-1221L</span></div>
-        <div class="arrow">→</div>
-        <div class="node"><small>結果與動作</small><span>顯示、通知或控制</span></div>
-      </div>
-      <div class="t-foot">
-        <div class="meta">
-          <span class="tier t2">業者描述</span>
-          <span class="tier-note">原文描述應用或採用，客戶未具名</span>
-          <p class="count">本主題共 7 則案例</p>
-          <ul class="related"><li><b>N01</b> 澳洲礦場設備監控與預測維護</li><li><b>P02</b> 工廠人員安全 AI 監控</li></ul>
+      </article>
+      <article class="topic">
+        <div class="t-top">
+          <div class="num">06</div>
+          <div class="t-id">
+            <div class="dom">自助服務 <span>Self-Service</span></div>
+            <h3>取號、報到與交易，交給自助機器</h3>
+          </div>
         </div>
-        <figure class="qr">
-          <img src="img/qr/06.png" alt="主題 6 來源 QR">
-          <figcaption>掃描：來源頁面</figcaption>
-        </figure>
-      </div>
-    </article></div>
+        <p class="scene">自助機台需要穩定運作，並能遠端監控狀態與更新服務內容，減少現場維護的次數與人力。</p>
+        <div class="flow">
+          <div class="node"><small>現場資料</small><span>觸控操作、讀卡與列印狀態</span></div>
+          <div class="arrow">→</div>
+          <div class="node hub"><small>邊緣運算</small><span>[[TK: 型號]]</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><small>結果與動作</small><span>完成交易、遠端維護</span></div>
+        </div>
+        <div class="t-foot">
+          <div class="meta"><b>重點</b>　穩定運作、遠端維護</div>
+          <figure class="qr"><div class="box">QR<br>[[TK]]</div><figcaption>掃描：相關頁面</figcaption></figure>
+        </div>
+      </article>
+    </div>
   </div>
 </section>
 
-<!-- 6 · topics 07–08 -->
+<!-- 6 · 主題 07–08 -->
 <section class="page p-topics">
   <div class="trim">
-    
     <div class="abs head">
       <img class="logo-s" src="img/logo-trim.png" alt="">
       <span class="doc">應用場景手冊</span>
-      <div class="progress"><i class="">01</i><i class="">02</i><i class="">03</i><i class="">04</i><i class="">05</i><i class="">06</i><i class="on">07</i><i class="on">08</i></div>
+      <div class="progress"><i>01</i><i>02</i><i>03</i><i>04</i><i>05</i><i>06</i><i class="on">07</i><i class="on">08</i></div>
       <span class="range">07–08 / 08</span>
     </div>
     <div class="abs stack">
-    <article class="topic">
-      <div class="t-top">
-        <div class="num">07</div>
-        <div class="t-id">
-          <div class="dom">自助服務 <span>Self-Service</span></div>
-          <h3>新北市政府智慧櫃檯與叫號</h3>
+      <article class="topic">
+        <div class="t-top">
+          <div class="num">07</div>
+          <div class="t-id">
+            <div class="dom">安全監控 <span>Safety &amp; Security</span></div>
+            <h3>影像在現場判讀，異常立即通知</h3>
+          </div>
         </div>
-      </div>
-      <p class="scene">整合取號機、排隊資訊、櫃檯顯示和服務滿意度回饋。</p>
-      <div class="flow">
-        <div class="node"><small>現場資料</small><span>感測、影像或現場訊號</span></div>
-        <div class="arrow">→</div>
-        <div class="node hub"><small>邊緣運算</small><span>DS-370</span></div>
-        <div class="arrow">→</div>
-        <div class="node"><small>結果與動作</small><span>顯示、通知或控制</span></div>
-      </div>
-      <div class="t-foot">
-        <div class="meta">
-          <span class="tier t1">具名導入</span>
-          <span class="tier-note">有具名的客戶或政府單位在使用</span>
-          <p class="count">本主題共 6 則案例</p>
-          <ul class="related"><li><b>G01</b> 彩票與投注自助終端</li><li><b>S07</b> 智慧零售自助服務機</li></ul>
+        <p class="scene">監控畫面在本地完成分析，辨識異常或危險物品後即時告警，不必等待資料上傳到遠端才能行動。</p>
+        <div class="flow">
+          <div class="node"><small>現場資料</small><span>網路攝影機與門禁事件</span></div>
+          <div class="arrow">→</div>
+          <div class="node hub"><small>邊緣運算</small><span>[[TK: 型號]]</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><small>結果與動作</small><span>即時告警、通知值班人員</span></div>
         </div>
-        <figure class="qr">
-          <img src="img/qr/07.png" alt="主題 7 來源 QR">
-          <figcaption>掃描：來源頁面</figcaption>
-        </figure>
-      </div>
-    </article>
-    <article class="topic">
-      <div class="t-top">
-        <div class="num">08</div>
-        <div class="t-id">
-          <div class="dom">醫療 <span>Medical</span></div>
-          <h3>台灣 CT 影像分析與冠狀動脈鈣化評分</h3>
+        <div class="t-foot">
+          <div class="meta"><b>重點</b>　本地影像分析、即時告警</div>
+          <figure class="qr"><div class="box">QR<br>[[TK]]</div><figcaption>掃描：相關頁面</figcaption></figure>
         </div>
-      </div>
-      <p class="scene">兩張 NVIDIA RTX 2000 Ada GPU 執行本地 CT AI 推論，並對接報告及院內資訊流程。</p>
-      <div class="flow">
-        <div class="node"><small>現場資料</small><span>感測、影像或現場訊號</span></div>
-        <div class="arrow">→</div>
-        <div class="node hub"><small>邊緣運算</small><span>AIR-420</span></div>
-        <div class="arrow">→</div>
-        <div class="node"><small>結果與動作</small><span>顯示、通知或控制</span></div>
-      </div>
-      <div class="t-foot">
-        <div class="meta">
-          <span class="tier t2">業者描述</span>
-          <span class="tier-note">原文描述應用或採用，客戶未具名</span>
-          <p class="count">本主題共 5 則案例</p>
-          <ul class="related"><li><b>M02</b> 美國醫療影像設備 AI 研發</li><li><b>R01</b> AI 神經外科手術機器人</li></ul>
+      </article>
+      <article class="topic">
+        <div class="t-top">
+          <div class="num">08</div>
+          <div class="t-id">
+            <div class="dom">醫療影像與設備 <span>Medical Imaging</span></div>
+            <h3>影像在院內完成運算，結果直接進入流程</h3>
+          </div>
         </div>
-        <figure class="qr">
-          <img src="img/qr/08.png" alt="主題 8 來源 QR">
-          <figcaption>掃描：來源頁面</figcaption>
-        </figure>
-      </div>
-    </article></div>
+        <p class="scene">醫療影像需要快速分析，並整合到既有的報告流程。運算在本地完成，讓資料的流向更清楚，也便於管理。</p>
+        <div class="flow">
+          <div class="node"><small>現場資料</small><span>影像設備輸出的檢查資料</span></div>
+          <div class="arrow">→</div>
+          <div class="node hub"><small>邊緣運算</small><span>[[TK: 型號]]</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><small>結果與動作</small><span>分析結果、報告與院內系統</span></div>
+        </div>
+        <div class="t-foot">
+          <div class="meta"><b>重點</b>　影像運算、流程整合</div>
+          <figure class="qr"><div class="box">QR<br>[[TK]]</div><figcaption>掃描：相關頁面</figcaption></figure>
+        </div>
+      </article>
+    </div>
   </div>
 </section>
 
