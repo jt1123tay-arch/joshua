@@ -261,7 +261,7 @@ def solo_page(no, page):
     {head([no])}
     <div class="abs hero">
       {pic(s, True)}
-      <div class="txt">{cat(s)}<h2>{s["title"]}</h2><p>{s["intro"]}</p><div class="num">{no:02d}</div></div>
+      <div class="txt">{cat(s)}<h2>{s["title"]}</h2><p>{s["intro"]}</p><div class="num" aria-hidden="true">{no:02d}</div></div>
     </div>
     <div class="abs body">
       <div class="col">
