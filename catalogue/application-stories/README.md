@@ -29,12 +29,23 @@ A4 portrait, 6 pages (spreads 1|2, 3|4, 5|6). Every page is a story page: two st
 - `img/scenes/*.jpg` — scene photos taken from the user's reference files, for layout only. `fpo.jpg` is a placeholder background for stories 04, 10 and 12 (marked `[[TK: scene photo]]`).
 - `img/qr/story-NN.png` — sample QR codes encoding `SAMPLE-STORY-NN` text, not URLs.
 - `out/index.pdf`, `out/contact.png` — current PDF and spread preview.
+- `make_pptx.py` — builds the editable PowerPoint from the same copy in `build.py`.
+- `out/ARK-1252_Success_Stories_A4.pptx` — A4 portrait PowerPoint, 6 slides.
+- `img/icons/*.png` — diagram icons for the PowerPoint (rendered from the SVG icons in `build.py`).
+- `img/scenes/ppt/story-NN.jpg` — scene photos pre-cropped to the card frame for the PowerPoint.
+
+## PowerPoint version
+- Slide size A4 portrait (210 × 297 mm); every element is a native shape, text box or picture.
+- Theme colours and fonts (Arial) are set in the theme. The repeated frame (Success Stories title, angled rule, logo, image credit) is on the **Success Stories page** layout: edit it once in Slide Master view.
+- Scene photos are picture fills inside the chamfered photo shape. To replace one: select the photo shape > Format Shape > Fill > Picture > Insert. Crop the new photo to about 111 × 50 mm first.
+- Shapes are named by story (for example `Story 05 scene photo`, `Story 05 port HDMI`) in the Selection Pane.
 
 ## Rebuild
 ```bash
 cd catalogue/application-stories
 python3 build.py
 python3 ../../vendor-skills/folio/scripts/render.py index.html --out out --no-editable
+python3 make_pptx.py
 ```
 
 ## Handoff to the designer
