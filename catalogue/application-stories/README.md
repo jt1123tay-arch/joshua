@@ -1,44 +1,43 @@
-# Edge AI 應用案例（Application Stories）草稿 v0.4
+# ARK-1252 Success Stories — draft v0.5
 
-A4 直式、6 頁，三個跨頁（1|2、3|4、5|6）。6 頁全部是案例頁，沒有封面、總覽或蝴蝶頁。
+A4 portrait, 6 pages (spreads 1|2, 3|4, 5|6). Every page is a story page: two stories per page, 12 stories, 6 application themes.
 
-| 頁 | 內容 |
-|---|---|
-| 1 | 01 工廠自動化：產線即時瑕疵檢測（整頁） |
-| 2 | 02 機器人與自動搬運、03 能源與設備監控（各半頁） |
-| 3 | 04 交通與物流：車站旅客資訊與設備管理（整頁） |
-| 4 | 05 零售與數位看板、06 自助服務（各半頁） |
-| 5 | 07 安全監控：廠區人員安全與門禁管理（整頁） |
-| 6 | 08 醫療影像與設備：院內醫療影像分析工作站（整頁） |
+| Page | Theme | Stories |
+|---|---|---|
+| 1 | Machine vision | 01 Checking every part at line speed · 02 Confirming the carrier before the tool opens |
+| 2 | Smart retail | 03 Two screens from one player · 04 One computer for the whole kiosk |
+| 3 | Transportation | 05 Departures and announcements at each bay · 06 Vehicle counts without streaming every camera |
+| 4 | Energy | 07 Three networks in one cabinet · 08 Watching an unattended fuel station |
+| 5 | Safety & security | 09 Warnings at the machine, not after the shift · 10 Visitor sign-in at the lobby kiosk |
+| 6 | Robotics | 11 Vision and motion on separate networks · 12 A small computer that rides on the robot |
 
-每則案例的閱讀順序：情境圖 → 標題與情境 → 挑戰（整頁案例）→ 方案 → 效益 → 系統架構示意 → 需求重點（整頁案例）→ QR。
-頁首的八格進度條標示目前位於第幾則案例。
+## Design basis
+- **Style** follows `Advantech_Success_Stories_A4.pdf`: Arial (Arimo, metrically identical), "Success Stories" title with the page theme and angled rule, navy chamfered story cards with the photo fading into the card, blue section headings, Advantech logo and page number in the footer.
+- **Story layout** follows the success-story pages of `Edge_AI_Solutions_eBook.pdf`: photo band, SOLUTIONS / BENEFITS label bars, and a system diagram with the product in the middle, the upstream system on the right and each peripheral on its own port label.
+- The Notes area is replaced by **Learn more**, with one QR per story.
+- Scene photos sit on the outer edge of each spread (left on pages 1, 3, 5; right on 2, 4, 6).
 
-## 設計依據
-- 版面邏輯參考 Edge AI Solutions eBook 的 Success Stories 頁：情境帶在上、方案與效益在左、系統架構圖在右。
-- 參考檔的照片、圖示與文字都沒有使用。圖示與架構圖由 `build.py` 以 SVG 繪製。
-- 沒有使用任何外部資料清單。
-- 品牌藍取自 Logo：`#004280`。
+## Content rules
+- Stories are application scenarios, not named customer cases. No customer names, results or performance figures are claimed.
+- ARK-1252 features used are only those visible on the front panel photo: 3× LAN, 7× USB, Type-C, HDMI, DP, DIO, line-out, mic. Each diagram uses no more than three LAN ports. "Fanless" comes from the product design.
+- Stories 06, 09 and 11 involve vision software (vehicle counting, missing-gear detection, item locating). Confirm the ARK-1252 CPU and performance before printing these.
 
-## 檔案
-- `build.py`：所有文案、圖示與架構圖都在這裡，執行後輸出 `index.html`。
-- `css/app.css`：版面樣式。
-- `img/install.png`：案例 01 的情境圖（ARK-1252 安裝動畫截圖，960×540，正式印刷需重新高解析度渲染）。
-- `img/qr/sample-*.png`：示意 QR，內容是 `SAMPLE-TOPIC-NN` 純文字，不是網址。
-- `out/index.pdf`、`out/contact.png`：目前版本的 PDF 與拼版預覽。
+## Files
+- `build.py` — all copy, icons and diagrams; writes `index.html`.
+- `css/app.css` — layout and colours (sampled from the A4 sample).
+- `img/ark1252.png` — product photo with its own transparent background, cropped.
+- `img/scenes/*.jpg` — scene photos taken from the user's reference files, for layout only. `fpo.jpg` is a placeholder background for stories 04, 10 and 12 (marked `[[TK: scene photo]]`).
+- `img/qr/story-NN.png` — sample QR codes encoding `SAMPLE-STORY-NN` text, not URLs.
+- `out/index.pdf`, `out/contact.png` — current PDF and spread preview.
 
-## 重新生成
+## Rebuild
 ```bash
 cd catalogue/application-stories
 python3 build.py
 python3 ../../vendor-skills/folio/scripts/render.py index.html --out out --no-editable
 ```
 
-## 待提供
-- 案例 02–08 的情境照片（目前為向量示意圖，標示 `[[TK: 情境照片]]`）。
-- 每則案例的邊緣運算型號（`[[TK: 型號]]`）。
-- 真實的 QR 連結。
-- 案例內容是通用的應用情境，不是具名客戶案例。若要改成真實案例，需要提供客戶、方案與成效資料。
-
-## 字級
-- 最小文字為 7–8pt（架構圖標籤、QR 說明、頁首），內文 9–9.5pt，屬於印刷品的常見設定。Impeccable 的 11px 規則以螢幕為準，這裡刻意不套用。
+## Still needed
+- Scene photos for stories 04, 10, 12, and print-resolution versions of the others (several references are 400×300 px). Confirm usage rights for any reused reference image.
+- Real QR links.
+- Final review of the English copy.

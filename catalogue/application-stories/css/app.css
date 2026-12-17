@@ -1,102 +1,81 @@
-/* Edge AI 應用案例 — A4 直式 6 頁，全部為案例頁（三個跨頁：1|2、3|4、5|6）。
-   單則頁：1、3、5、6；雙則頁：2、4。單位 mm / pt。品牌藍取自 Logo：#004280。 */
+/* Success Stories — A4 portrait, 6 pages, two stories per page, all story pages.
+   Style follows Advantech_Success_Stories_A4 (Arial, navy cards, blue headings, logo footer).
+   Story layout follows the Edge AI Solutions eBook success-story pages
+   (photo band, SOLUTIONS / BENEFITS bars, architecture diagram with interface labels).
+   Arimo is metrically identical to Arial. Units are mm / pt. */
 @page { size: 210mm 297mm; margin: 0; }
+@font-face { font-family: "Arimo"; font-weight: 400; src: url("../fonts/arimo-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Arimo"; font-weight: 700; src: url("../fonts/arimo-latin-700-normal.woff2") format("woff2"); }
 :root {
-  --blue: #004280;
-  --blue-d: #00264D;
-  --blue-l: #1F6FC0;
-  --cyan: #3FA9F5;
-  --sky: #E8F0F9;
-  --sky-2: #D3E3F4;
-  --paper: #FFFFFF;
-  --ink: #15191E;
-  --ink-2: #4B5560;
-  --rule: #C9D2DC;
-  --font-display: "Archivo", "Noto Sans TC", sans-serif;
-  --font-body: "Noto Sans TC", "Archivo", sans-serif;
+  --title: #053F75;      /* "Success Stories" and page numbers */
+  --navy: #073865;       /* card */
+  --navy-2: #0A4A85;
+  --rule: #55A4CD;       /* header rule */
+  --head: #0069A8;       /* section headings */
+  --model: #004E95;      /* product names in text */
+  --cyan: #8ED4F8;       /* category label on the card */
+  --text: #333A40;
+  --grey: #5F6B76;
+  --line: #7DB9E0;       /* diagram lines and interface pills */
+  --circle: #DCEFFB;     /* diagram icon circles */
+  --font: "Arimo", Arial, Helvetica, sans-serif;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: #fff; color: var(--ink); font-family: var(--font-body); }
-.page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: var(--paper); page-break-after: always; }
-.trim { position: absolute; inset: 0; }
+html, body { margin: 0; padding: 0; background: #fff; color: var(--text); font-family: var(--font); }
+.page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff; page-break-after: always; }
 .abs { position: absolute; }
-svg.i { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
 
-/* ---------- 頁首、頁尾 ---------- */
-.head { top: 9mm; left: 15mm; right: 15mm; height: 8mm; display: flex; align-items: center; gap: 4mm; font-size: 8pt; color: var(--ink-2); }
-.head .logo-s { height: 5.5mm; width: auto; }
-.head .doc { font-weight: 700; color: var(--ink); white-space: nowrap; }
-.head .doc em { font-style: normal; font-family: var(--font-display); font-weight: 400; color: var(--ink-2); margin-left: 2mm; letter-spacing: .06em; }
-.progress { display: flex; gap: 1.2mm; margin-left: auto; }
-.progress i { font-style: normal; display: inline-block; width: 7.5mm; height: 4.2mm; line-height: 4.2mm; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 6.5pt; background: #DFE6EE; color: var(--ink-2); }
-.progress i.on { background: var(--blue); color: #fff; }
-.foot { left: 15mm; right: 15mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--ink-2); border-top: .25mm solid var(--rule); padding-top: 2mm; }
-.foot b { font-family: var(--font-display); color: var(--ink); }
+/* ---------- header: title, page theme, angled rule ---------- */
+.ptitle { left: 18mm; top: 9.5mm; margin: 0; font-weight: 700; font-size: 27pt; color: var(--title); letter-spacing: -.01em; }
+.ptheme { right: 13mm; top: 14.6mm; font-weight: 700; font-size: 13pt; color: var(--title); }
+.prule { left: 18mm; top: 19.8mm; width: 179mm; height: 5.5mm; }
 
-/* ---------- 情境帶（圖＋標題＋情境說明） ---------- */
-.hero { display: grid; background: linear-gradient(120deg, var(--blue) 0%, #1A63AD 100%); color: #fff; overflow: hidden; }
-.hero .pic { position: relative; overflow: hidden; }
-.hero .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hero .pic .cap { position: absolute; left: 3mm; bottom: 2.5mm; font-size: 7pt; color: #fff; background: rgba(0, 38, 77, .7); padding: .6mm 1.8mm; }
-.illus { background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 .3mm, transparent .3mm 6mm),
-    repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 .3mm, transparent .3mm 6mm),
-    radial-gradient(circle at 35% 35%, #2C7BD6 0%, var(--blue) 50%, var(--blue-d) 100%); }
-.illus .big { position: absolute; color: #fff; opacity: .95; }
-.illus .ring { position: absolute; border: .5mm solid rgba(63,169,245,.55); border-radius: 50%; }
-.illus .chip { position: absolute; font-size: 7.5pt; font-weight: 700; color: #fff; background: rgba(255,255,255,.14); border: .3mm solid rgba(255,255,255,.45); padding: .8mm 2.2mm; white-space: nowrap; }
-.hero .txt { padding: 7mm 8mm; display: flex; flex-direction: column; }
-.hero .cat { display: flex; align-items: center; gap: 2.5mm; font-size: 8pt; font-weight: 700; letter-spacing: .04em; }
-.hero .cat b { font-family: var(--font-display); font-weight: 800; font-size: 11pt; background: #fff; color: var(--blue); padding: .3mm 1.8mm; }
-.hero .cat span.en { font-family: var(--font-display); font-weight: 400; letter-spacing: .1em; text-transform: uppercase; }
-.hero h2 { margin: 3mm 0 3mm; font-weight: 700; line-height: 1.3; }
-.hero p { margin: 0; line-height: 1.7; }
+/* ---------- story card (photo band) ---------- */
+.story { left: 18mm; width: 179mm; }
+.card { position: relative; height: 50mm; background: var(--navy); color: #fff; overflow: hidden;
+  clip-path: polygon(3.2mm 0, calc(100% - 3.2mm) 0, 100% 3.2mm, 100% calc(100% - 3.2mm), calc(100% - 3.2mm) 100%, 3.2mm 100%, 0 calc(100% - 3.2mm), 0 3.2mm); }
+.card .photo { position: absolute; top: 0; bottom: 0; width: 62%; background-size: cover; background-position: center; }
+.card.pr .photo { right: 0; }
+.card.pl .photo { left: 0; }
+.card .fade { position: absolute; inset: 0; }
+.card.pr .fade { background: linear-gradient(90deg, var(--navy) 0%, var(--navy) 46%, rgba(8, 69, 122, .85) 57%, rgba(8, 69, 122, .25) 78%, rgba(8, 69, 122, .1) 100%); }
+.card.pl .fade { background: linear-gradient(270deg, var(--navy) 0%, var(--navy) 46%, rgba(8, 69, 122, .85) 57%, rgba(8, 69, 122, .25) 78%, rgba(8, 69, 122, .1) 100%); }
+.card .ctext { position: absolute; top: 6.5mm; width: 92mm; }
+.card.pr .ctext { left: 6.5mm; }
+.card.pl .ctext { right: 6.5mm; }
+.card .lab { display: flex; align-items: center; gap: 3mm; font-weight: 700; font-size: 9pt; letter-spacing: .12em; }
+.card .lab b { color: #fff; }
+.card .lab i { width: .3mm; height: 4mm; background: rgba(255, 255, 255, .6); }
+.card .lab span { color: var(--cyan); text-transform: uppercase; }
+.card h3 { margin: 3.4mm 0 2.8mm; font-weight: 700; font-size: 18pt; line-height: 1.12; letter-spacing: -.005em; }
+.card p { margin: 0; font-size: 10pt; line-height: 1.5; }
+.card .tk { position: absolute; bottom: 2.5mm; font-size: 7pt; background: rgba(0, 0, 0, .45); padding: .5mm 1.6mm; }
+.card.pr .tk { right: 4mm; }
+.card.pl .tk { left: 4mm; }
 
-/* 區塊標籤 */
-.lbl { display: inline-block; font-family: var(--font-display); font-weight: 700; font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase; color: var(--blue-l); border-bottom: .4mm solid var(--blue-l); padding-bottom: .5mm; margin-bottom: 1.8mm; }
-.lbl i { font-style: normal; font-family: var(--font-body); letter-spacing: 0; margin-left: 1.5mm; color: var(--blue); }
-.sec p { margin: 0; font-size: 9.5pt; line-height: 1.65; color: var(--ink-2); }
-.sec ul { margin: 0; padding: 0; list-style: none; }
-.sec li { position: relative; padding-left: 4.5mm; font-size: 9.5pt; line-height: 1.6; color: var(--ink); margin-bottom: .8mm; }
-.sec li::before { content: ""; position: absolute; left: 0; top: 2.1mm; width: 2mm; height: 2mm; background: var(--blue); }
+/* ---------- below the card: SOLUTIONS / BENEFITS and the diagram ---------- */
+.lower { display: grid; grid-template-columns: 84mm 1fr; column-gap: 7mm; margin-top: 4.5mm; height: 45mm; }
+.bar { display: block; height: 4.6mm; line-height: 4.6mm; padding-left: 1.6mm; margin-bottom: 1.6mm; font-weight: 700; font-size: 7.5pt; letter-spacing: .14em; color: var(--head);
+  background: linear-gradient(90deg, #E2F0FA 0%, rgba(226, 240, 250, 0) 85%); }
+.sol p { margin: 0 0 3mm; font-size: 9.8pt; line-height: 1.45; }
+.sol b, .ben b { color: var(--model); white-space: nowrap; }
+.ben ul { margin: 0; padding: 0; list-style: none; }
+.ben li { position: relative; padding-left: 3.6mm; font-size: 9.8pt; line-height: 1.45; margin-bottom: .6mm; }
+.ben li::before { content: ""; position: absolute; left: .4mm; top: 1.9mm; width: 1.4mm; height: 1.4mm; border-radius: 50%; background: var(--head); }
+.diag { width: 100%; height: 100%; display: block; }
+.diag text { font-family: "Arimo", Arial, sans-serif; }
 
-/* 系統架構圖面板 */
-.arch { background: var(--sky); padding: 4mm 4mm 2mm; display: flex; flex-direction: column; }
-.arch .arch-h { font-weight: 700; font-size: 9pt; color: var(--blue); display: flex; justify-content: space-between; }
-.arch .arch-h span { font-family: var(--font-display); font-weight: 400; font-size: 7.5pt; color: var(--ink-2); letter-spacing: .08em; text-transform: uppercase; }
-.arch svg.d { flex: 1; width: 100%; min-height: 0; display: block; }
-svg.d text { font-family: "Noto Sans TC", "Archivo", sans-serif; }
+/* ---------- learn more (replaces the Notes area) ---------- */
+.more { left: 18mm; width: 179mm; top: 240mm; border-top: .3mm solid #B9DDF1; padding-top: 3mm; }
+.more h4 { margin: 0 0 2.5mm; font-weight: 700; font-size: 11pt; color: #2B3A4A; }
+.more .row { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; }
+.more .item { display: grid; grid-template-columns: 17mm 1fr; column-gap: 3.5mm; align-items: center; }
+.more .item img { width: 17mm; height: 17mm; display: block; }
+.more .item b { display: block; font-size: 9.5pt; color: var(--text); line-height: 1.3; }
+.more .item b em { font-style: normal; color: var(--head); margin-right: 1.5mm; }
+.more .item span { font-size: 8pt; color: var(--grey); }
 
-/* QR */
-.qr { margin: 0; text-align: center; flex: none; }
-.qr img { display: block; }
-.qr figcaption { font-size: 7pt; color: var(--ink-2); margin-top: 1mm; line-height: 1.3; }
-
-/* ---------- 單則頁 ---------- */
-.solo .hero { left: 15mm; right: 15mm; top: 21mm; height: 92mm; grid-template-columns: 84mm 1fr; }
-.solo .hero h2 { font-size: 20pt; }
-.solo .hero p { font-size: 9.5pt; }
-.solo .hero .num { margin-top: auto; font-family: var(--font-display); font-weight: 800; font-size: 40pt; line-height: .8; opacity: .25; text-align: right; }
-.solo .body { left: 15mm; right: 15mm; top: 119mm; height: 110mm; display: grid; grid-template-columns: 80mm 1fr; column-gap: 7mm; }
-.solo .col { display: flex; flex-direction: column; gap: 4.5mm; }
-.solo .keys { left: 15mm; right: 15mm; top: 236mm; height: 40mm; display: grid; grid-template-columns: 1fr 30mm; column-gap: 7mm; border-top: .9mm solid var(--blue); padding-top: 4mm; }
-.solo .keys .kh { font-weight: 700; font-size: 10pt; color: var(--ink); margin-bottom: 3mm; }
-.solo .keys .kg { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 4mm; }
-.solo .key { display: flex; flex-direction: column; gap: 1.5mm; }
-.solo .key .ic { width: 10mm; height: 10mm; color: var(--blue-l); }
-.solo .key span { font-size: 9pt; font-weight: 700; line-height: 1.4; }
-.solo .keys .qr img { width: 26mm; height: 26mm; }
-
-/* ---------- 雙則頁 ---------- */
-.stack { left: 15mm; right: 15mm; top: 21mm; bottom: 16mm; display: flex; flex-direction: column; gap: 7mm; }
-.story { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; }
-.duo .hero { height: 50mm; flex: none; grid-template-columns: 62mm 1fr; }
-.duo .hero .txt { padding: 5.5mm 7mm; }
-.duo .hero h2 { font-size: 14.5pt; margin: 2.2mm 0 2mm; }
-.duo .hero p { font-size: 9pt; line-height: 1.6; }
-.duo .lower { flex: 1; min-height: 0; margin-top: 4.5mm; display: grid; grid-template-columns: 86mm 1fr; column-gap: 6mm; }
-.duo .col { display: flex; flex-direction: column; gap: 3mm; min-height: 0; }
-.duo .sec p, .duo .sec li { font-size: 9pt; }
-.duo .more { margin-top: auto; display: flex; align-items: center; gap: 3mm; }
-.duo .more .qr img { width: 15mm; height: 15mm; }
-.duo .more p { margin: 0; font-size: 8pt; color: var(--ink-2); line-height: 1.5; }
+/* ---------- footer ---------- */
+.flogo { left: 18mm; top: 278mm; height: 5.8mm; width: auto; }
+.fcredit { right: 24mm; top: 279.6mm; font-size: 7.5pt; color: var(--grey); }
+.fnum { right: 13mm; top: 278.6mm; font-weight: 700; font-size: 12pt; color: var(--title); }
