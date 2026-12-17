@@ -37,7 +37,13 @@ python3 build.py
 python3 ../../vendor-skills/folio/scripts/render.py index.html --out out --no-editable
 ```
 
+## Handoff to the designer
+This is a layout framework. The designer replaces the photos and finishes the artwork.
+- **Scene photos**: all 12 are placeholders. Replace each with a high-resolution image of the same scene. Stories 04, 10 and 12 have no scene yet (blue background, `[[TK: scene photo]]`).
+- **Product photo**: `img/ark1252.png` is the supplied front view; swap in the master product image.
+- **QR codes**: samples only. Replace with codes for the real story pages.
+- **Keep**: page grid, card shape, header rule, SOLUTIONS / BENEFITS bars, diagram structure and port labels, Learn more strip, footer.
+
 ## Still needed
-- Scene photos for stories 04, 10, 12, and print-resolution versions of the others (several references are 400×300 px). Confirm usage rights for any reused reference image.
 - Real QR links.
 - Final review of the English copy.
