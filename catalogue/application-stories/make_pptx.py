@@ -1,17 +1,17 @@
-"""Build the editable A4 PowerPoint version of the ARK-1252 Success Stories.
+"""Build the editable A4 PowerPoint version of the ISG2 Success Stories.
 
 Same copy, order and layout as the HTML/PDF (all copy comes from build.py).
 Everything is a native PowerPoint object:
   * slide size A4 portrait (210 x 297 mm), 6 slides, two stories each;
   * theme colours and fonts (Arial) set in the theme, so a restyle happens in one place;
-  * the repeated frame (Success Stories title, angled rule, logo, image credit) sits on the
+  * the repeated header (Success Stories title and angled rule) sits on the
     "Success Stories page" layout, so it is edited once for all six slides;
   * scene photos are picture fills inside the chamfered photo shape: Format Shape > Fill > Picture
     replaces one without losing the shape;
   * the card fade, SOLUTIONS / BENEFITS bars, diagram lines, port labels and icon circles are
     shapes; icons and QR codes are pictures.
 
-    python3 make_pptx.py          # writes out/ARK-1252_Success_Stories_A4.pptx
+    python3 make_pptx.py          # writes out/ISG2_Success_Stories_A4.pptx
 """
 import math
 import os
@@ -31,7 +31,7 @@ from PIL import Image
 import build
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "out", "ARK-1252_Success_Stories_A4.pptx")
+OUT = os.path.join(HERE, "out", "ISG2_Success_Stories_A4.pptx")
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 
@@ -265,7 +265,7 @@ def wrapped_lines(markup, size_pt, width_mm):
     scale = 20  # measure at 20x for precision
     fonts = {b: ImageFont.truetype(_arial(b), int(size_pt * scale)) for b in (False, True)}
     words = []
-    for text, bold in runs_from_markup(markup.replace("ARK-1252", "ARK" + NBH + "1252")):
+    for text, bold in runs_from_markup(keep_models(markup)):
         if bold is None:
             continue
         for w in re.findall(r"\S+\s*", text):
@@ -330,13 +330,7 @@ def build_frame(prs):
     rule.fill.background()
     colour(rule.line.color, "rule")
     rule.line.width = Mm(.35)
-    logo = os.path.join(HERE, "img", "logo-trim.png")
-    lw, lh = Image.open(logo).size
-    pic = sh.add_picture(logo, Mm(18), Mm(278), height=Mm(5.8))
-    pic.name = "Advantech logo"
-    textbox(sh, 70, 279.6, 116, 4, "Image credit",
-            [para("Scene images from Advantech reference materials, for layout only", 7.5, "grey", align=PP_ALIGN.RIGHT)])
-    # move every shape to the layout, re-pointing the logo picture at the layout part
+    # move every shape to the layout, re-pointing any picture at the layout part
     tree = layout.shapes._spTree
     for shp in list(scratch.shapes):
         el = shp._element
@@ -417,11 +411,11 @@ def story(slide, no, top, side):
     sol_y = ly + 4.6 + 1.6
     sol_lines = wrapped_lines(s["solution"], 9.8, 84)
     textbox(sh, x0, sol_y, 84, sol_lines * 5.0 + 1, f"{tag} solution",
-            [para(s["solution"].replace("ARK-1252", "ARK" + NBH + "1252"), 9.8, "text", bold_colour="model", line=14.2)])
+            [para(keep_models(s["solution"]), 9.8, "text", bold_colour="model", line=14.2)])
     ben_y = sol_y + sol_lines * 5.0 + 3.0
     bar(ben_y, "BENEFITS")
     textbox(sh, x0, ben_y + 4.6 + 1.6, 84, 12, f"{tag} benefits",
-            [para(b.replace("ARK-1252", "ARK" + NBH + "1252"), 9.8, "text", bold_colour="model", line=14.2, bullet=True, after=1.5)
+            [para(keep_models(b), 9.8, "text", bold_colour="model", line=14.2, bullet=True, after=1.5)
              for b in s["benefits"]])
 
     # system diagram: SVG units from build.diagram mapped onto the right column
@@ -470,19 +464,20 @@ def story(slide, no, top, side):
     px_u, pw_u = 88, 76
     lw_mm = 1.2 * k
     up_ic, up_label, up_if = s["up"]
-    line(sh, X(px_u + pw_u / 2 + 2), Y(22), X(206), Y(22), "line", lw_mm, f"{tag} uplink line")
+    prod_path = os.path.join(HERE, "img", "products", f"{s['model']}.png")
+    iw, ih = Image.open(prod_path).size
+    dw_u = min(pw_u, 44 * iw / ih)          # displayed width inside the 76 x 44 product box
+    dh_u = dw_u * ih / iw
+    line(sh, X(px_u + dw_u / 2 + 3), Y(22), X(206), Y(22), "line", lw_mm, f"{tag} uplink line")
     pill(166, 22, up_if)
     node(218, 22, up_ic, 12, up_label)
     label(218, 45, 8, up_label, "text", name="uplink label")
-    iw, ih = Image.open(os.path.join(HERE, "img", "ark1252.png")).size
-    ph_u = pw_u * ih / iw
-    prod = sh.add_picture(os.path.join(HERE, "img", "ark1252.png"), Mm(X(px_u - pw_u / 2)), Mm(Y(1 + (44 - ph_u) / 2)),
-                          Mm(pw_u * k), Mm(ph_u * k))
-    prod.name = f"{tag} product ARK-1252"
-    label(px_u, 54, 10, "ARK-1252", "head", name="model")
+    prod = sh.add_picture(prod_path, Mm(X(px_u - dw_u / 2)), Mm(Y(1 + (44 - dh_u) / 2)), Mm(dw_u * k), Mm(dh_u * k))
+    prod.name = f"{tag} product {s['model']}"
+    label(px_u, 54, 10, s["model"], "head", name="model")
     label(px_u, 63, 7, s["role"], "grey", bold=False, name="role")
     n = len(s["periph"])
-    xs = [45, 130, 215] if n == 3 else [36 + i * (186 / (n - 1)) for i in range(n)]
+    xs = build.PERIPH_X[n]
     bus = 76
     line(sh, X(px_u), Y(67), X(px_u), Y(bus), "line", lw_mm, f"{tag} trunk line")
     line(sh, X(min(xs + [px_u])), Y(bus), X(max(xs + [px_u])), Y(bus), "line", lw_mm, f"{tag} bus line")
@@ -518,7 +513,27 @@ def strip_styles(parts):
                 el.remove(st)
 
 
-NBH = "\u2011"  # non-breaking hyphen keeps "ARK-1252" on one line
+NBH = "\u2011"  # non-breaking hyphen keeps model names such as "MIC-730AI" on one line
+
+
+def keep_models(text):
+    return re.sub(r"\b([A-Z]{2,4})-([0-9A-Z]{2,})", lambda m: m.group(1) + NBH + m.group(2), text)
+
+
+def footer(slide, i):
+    """Logo, image credit and page number; mirrored on even pages as in the A4 sample."""
+    sh = slide.shapes
+    credit = "Scene and product images from Advantech reference materials, for layout only"
+    logo = os.path.join(HERE, "img", "logo-trim.png")
+    lw, lh = Image.open(logo).size
+    logo_w = 5.8 * lw / lh
+    even = i % 2 == 0
+    pic = sh.add_picture(logo, Mm(197 - logo_w if even else 18), Mm(278), height=Mm(5.8))
+    pic.name = "Advantech logo"
+    textbox(sh, 28 if even else 70, 279.6, 116, 4, "Image credit",
+            [para(credit, 7.5, "grey", align=PP_ALIGN.LEFT if even else PP_ALIGN.RIGHT)])
+    textbox(sh, 18 if even else 187, 278.6, 10, 5.5, "Page number",
+            [para(f"{i:02d}", 12, "title", bold=True, align=PP_ALIGN.LEFT if even else PP_ALIGN.RIGHT)])
 
 
 def main():
@@ -533,8 +548,7 @@ def main():
         story(slide, a_no, 30, side)
         story(slide, b_no, 135, side)
         learn_more(slide, a_no, b_no)
-        textbox(slide.shapes, 187, 278.6, 10, 5.5, "Page number",
-                [para(f"{i:02d}", 12, "title", bold=True, align=PP_ALIGN.RIGHT)])
+        footer(slide, i)
     strip_styles([layout] + list(prs.slides))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     prs.save(OUT)

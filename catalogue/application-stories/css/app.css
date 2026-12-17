@@ -79,3 +79,8 @@ html, body { margin: 0; padding: 0; background: #fff; color: var(--text); font-f
 .flogo { left: 18mm; top: 278mm; height: 5.8mm; width: auto; }
 .fcredit { right: 24mm; top: 279.6mm; font-size: 7.5pt; color: var(--grey); }
 .fnum { right: 13mm; top: 278.6mm; font-weight: 700; font-size: 12pt; color: var(--title); }
+
+/* even pages mirror the footer, as in the A4 sample */
+.even .flogo { left: auto; right: 13mm; }
+.even .fnum { right: auto; left: 18mm; }
+.even .fcredit { right: auto; left: 28mm; }

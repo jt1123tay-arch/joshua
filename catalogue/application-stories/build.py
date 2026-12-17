@@ -1,15 +1,16 @@
-"""Build the ARK-1252 Success Stories: A4 portrait, 6 pages, two stories per page, 12 stories.
+"""Build the ISG2 Success Stories: A4 portrait, 6 pages, two stories per page, 12 stories.
 
-Style: Advantech_Success_Stories_A4 (Arial, navy cards, blue headings, logo footer).
-Layout: Edge AI Solutions eBook success-story pages (photo band, SOLUTIONS / BENEFITS bars,
-architecture diagram with the product in the middle and interface labels on every link).
+Style: Advantech_Success_Stories_A4 (Arial, navy cards, blue headings, logo footer mirrored on
+even pages). Layout: Edge AI Solutions eBook success-story pages (photo band, SOLUTIONS /
+BENEFITS bars, system diagram with the product in the middle and a link label on every line).
 The Notes area is replaced by one QR per story.
 
-All copy lives in this file; nothing is read from external data sheets. Stories are application
-scenarios built on the ARK-1252 front I/O visible in the product photo (3x LAN, 7x USB, Type-C,
-HDMI, DP, DIO, line-out, mic). They are not named customer cases and claim no CPU or AI figures.
-Scene photos come from the user's reference files and are for layout only; three stories use a
-placeholder background marked [[TK: scene photo]]. QR codes encode plain text, not URLs.
+Six ISG2 product lines, two stories each: MIC, DS, EPC, AIR, UNO, ARK.
+Stories are application scenarios, not named customer cases. Product statements come only from
+the user's reference files (A4 sample, Edge AI eBook) or, for the ARK-1252, from its front-panel
+photo. Where a product's ports are unknown, diagram links use generic labels (LAN, USB, Display,
+I/O). Scene and product images come from the reference files and are for layout only.
+QR codes encode plain text, not URLs.
 
     python3 build.py              # writes index.html
 """
@@ -41,73 +42,74 @@ ICONS = {
 }
 
 STORIES = {
-    1: dict(cat="Factory automation", title="Checking every part<br>at line speed",
+    1: dict(line="MIC", model="MIC-770", cat="Factory automation", title="Checking every part<br>at line speed",
             intro="Parts pass the inspection station every few seconds. Each one must be checked, and bad parts pushed off the line before packing.",
-            solution="Two line cameras and the MES link use the three LAN ports of the <b>ARK-1252</b>. Its <b>DIO port</b> triggers the reject gate.",
-            benefits=["Cameras, reject gate and plant network on <b>one box</b>", "<b>No add-on cards</b> for networking or I/O"],
+            solution="Line cameras feed the <b>MIC-770</b>. A GPU in the <b>MIC-75G20</b> runs the inspection model and flags each bad part.",
+            benefits=["<b>Every part</b> is checked at the station", "Bad parts leave the line <b>before packing</b>"],
             photo="01", role="Inspection PC", up=("server", "MES", "LAN"),
-            periph=[("camera", "Camera 1", "LAN"), ("camera", "Camera 2", "LAN"), ("motor", "Reject gate", "DIO"), ("display", "Operator HMI", "HDMI")]),
-    2: dict(cat="Semiconductors", title="Confirming the carrier<br>before the tool opens",
+            periph=[("camera", "Camera 1", "LAN"), ("camera", "Camera 2", "LAN"), ("motor", "Reject gate", "I/O"), ("display", "Operator HMI", "Display")]),
+    2: dict(line="MIC", model="MIC-730AI", cat="Semiconductors", title="Confirming the carrier<br>before the tool opens",
             intro="Before a tool loads wafers, it must confirm that the right carrier sits on the load port, the right way round.",
-            solution="A barcode reader and a camera connect to the <b>ARK-1252</b> over USB. <b>DIO</b> releases the tool interlock only after a match.",
-            benefits=["<b>Wrong carriers are stopped</b> at the load port", "Spare ports for a status screen at the tool"],
-            photo="02", role="Load-port check", up=("server", "Host system", "LAN"),
-            periph=[("barcode", "Barcode reader", "USB"), ("camera", "Camera", "USB"), ("lock", "Tool interlock", "DIO"), ("display", "Status screen", "HDMI")]),
-    3: dict(cat="Digital signage", title="Two screens<br>from one player",
+            solution="A camera at the load port sends images to the <b>MIC-730AI</b>, which checks the carrier before the tool door opens.",
+            benefits=["<b>Wrong carriers are stopped</b> at the load port", "Checks run <b>beside the tool</b>, not in a server room"],
+            photo="02", role="AI inspection", up=("server", "Host system", "LAN"),
+            periph=[("camera", "Camera", "LAN"), ("barcode", "Barcode reader", "USB"), ("lock", "Tool interlock", "I/O")]),
+    3: dict(line="DS", model="DS-082", cat="Digital signage", title="Two screens<br>from one player",
             intro="Each mall entrance has a landscape screen and a portrait poster. Both need fresh content from one central server.",
-            solution="The <b>ARK-1252</b> drives both screens from its <b>HDMI and DP</b> ports and pulls content over LAN.",
-            benefits=["<b>One player per entrance</b> instead of two", "<b>Fanless</b>, so it runs quietly beside shoppers"],
-            photo="03", role="Media player", up=("server", "Content server", "LAN"),
-            periph=[("display", "Landscape screen", "HDMI"), ("portrait", "Portrait poster", "DP"), ("speaker", "Speaker", "Audio")]),
-    4: dict(cat="Self-service", title="One computer<br>for the whole kiosk",
+            solution="One <b>DS-082</b> player per entrance drives both screens and pulls content from the central server.",
+            benefits=["<b>One player per entrance</b> instead of two", "Content is <b>updated remotely</b>"],
+            photo="03", role="Signage player", up=("server", "Content server", "LAN"),
+            periph=[("display", "Landscape screen", "Display"), ("portrait", "Portrait poster", "Display")]),
+    4: dict(line="EPC", model="EPC-T4286", cat="Self-service", title="One computer<br>for the whole kiosk",
             intro="A self-service kiosk needs a touch screen, a card reader and a receipt printer, all inside a small cabinet.",
-            solution="Touch panel, card reader and printer share the <b>seven USB ports</b> of the <b>ARK-1252</b>. HDMI drives the screen.",
-            benefits=["Spare USB for a <b>scanner or camera</b> later", "<b>Audio out</b> for spoken prompts"],
+            solution="Touch screen, card reader and receipt printer all connect to an <b>EPC-T4286</b> inside the kiosk cabinet.",
+            benefits=["<b>One computer</b> runs every peripheral", "Room for a <b>scanner or camera</b> later"],
             photo=None, role="Kiosk PC", up=("server", "Back office", "LAN"),
-            periph=[("touch", "Touch screen", "HDMI"), ("card", "Card reader", "USB"), ("printer", "Receipt printer", "USB"), ("speaker", "Speaker", "Audio")]),
-    5: dict(cat="Transportation", title="Departures and<br>announcements at each bay",
-            intro="A bus terminal shows departures on two screens per bay and announces boarding over the bay speakers.",
-            solution="One <b>ARK-1252</b> per bay: <b>HDMI and DP</b> feed the screens, line-out feeds the speakers.",
-            benefits=["<b>Screens and audio</b> from one box per bay", "Content updated over the terminal network"],
-            photo="05", crop="background-size:165% auto;background-position:100% 100%;", role="Bay display PC", up=("server", "Timetable server", "LAN"),
-            periph=[("display", "Departures", "HDMI"), ("display", "Bay screen", "DP"), ("speaker", "PA speaker", "Audio")]),
-    6: dict(cat="Traffic", title="Vehicle counts without<br>streaming every camera",
+            periph=[("touch", "Touch screen", "Display"), ("card", "Card reader", "USB"), ("printer", "Receipt printer", "USB")]),
+    5: dict(line="DS", model="DS-570", cat="Transportation", title="Departures and<br>boarding notices at each bay",
+            intro="A bus terminal shows departures and boarding notices on two screens at every bay, all scheduled from the terminal office.",
+            solution="A <b>DS-570</b> at each bay plays the departure board and boarding notices on a schedule set in the office.",
+            benefits=["<b>Every bay</b> updated from one office", "Notices play <b>on schedule</b>, with no staff at the bay"],
+            photo="05", crop="background-size:165% auto;background-position:100% 100%;", role="Bay player",
+            up=("server", "Timetable server", "LAN"),
+            periph=[("display", "Departures", "Display"), ("display", "Boarding", "Display")]),
+    6: dict(line="AIR", model="AIR-420", cat="Traffic", title="Vehicle counts without<br>streaming every camera",
             intro="A city wants vehicle counts from a busy junction without sending every video stream to the control center.",
-            solution="Junction cameras connect to an <b>ARK-1252</b> in the roadside cabinet. <b>Only the counts</b> go upstream.",
-            benefits=["<b>Less network load</b> on the city link", "DIO watches the <b>cabinet door</b>"],
-            photo="06", role="Roadside PC", up=("server", "Traffic center", "LAN"),
-            periph=[("camera", "Camera 1", "LAN"), ("camera", "Camera 2", "LAN"), ("door", "Cabinet door", "DIO")]),
-    7: dict(cat="Solar energy", title="Three networks<br>in one cabinet",
-            intro="A solar site keeps inverters, security cameras and the uplink to the office on separate networks.",
-            solution="The <b>ARK-1252</b> gives each network <b>its own LAN port</b> and reads the alarm contact through DIO.",
-            benefits=["<b>Plant data stays apart</b> from camera traffic", "One fanless box in the field cabinet"],
-            photo="07", role="Site gateway", up=("server", "Office link", "LAN"),
-            periph=[("solar", "Inverters", "LAN"), ("camera", "Site cameras", "LAN"), ("light", "Alarm contact", "DIO")]),
-    8: dict(cat="Fuel retail", title="Watching an unattended<br>fuel station",
-            intro="At night the station runs without staff. If something looks wrong at a pump, the system must warn the driver at once.",
-            solution="Pump cameras connect over LAN. The <b>ARK-1252</b> switches the alarm light through <b>DIO</b> and speaks through line-out.",
-            benefits=["<b>Video, alarm and voice</b> from one box", "<b>Fanless</b> for the dusty forecourt"],
-            photo="08", role="Station PC", up=("server", "Monitoring center", "LAN"),
-            periph=[("camera", "Pump camera 1", "LAN"), ("camera", "Pump camera 2", "LAN"), ("light", "Alarm light", "DIO"), ("speaker", "Speaker", "Audio")]),
-    9: dict(cat="Worker safety", title="Warnings at the machine,<br>not after the shift",
-            intro="Operators must wear gloves and helmets near the press. A warning has to come the moment someone does not.",
-            solution="A camera feeds the <b>ARK-1252</b>. When gear is missing, its <b>DIO port</b> switches on the warning light.",
-            benefits=["Staff are <b>warned on the spot</b>", "Each event is <b>logged</b> for review"],
-            photo="09", role="Safety PC", up=("server", "Safety log", "LAN"),
-            periph=[("camera", "Machine camera", "LAN"), ("light", "Warning light", "DIO"), ("speaker", "Speaker", "Audio"), ("display", "Operator HMI", "HDMI")]),
-    10: dict(cat="Access control", title="Visitor sign-in<br>at the lobby kiosk",
+            solution="Junction cameras connect to an <b>AIR-420</b> near the junction. Its GPUs count vehicles on site, so <b>only the counts</b> go upstream.",
+            benefits=["<b>Less network load</b> on the city link", "Video <b>stays at the junction</b>"],
+            photo="06", role="Edge AI system", up=("server", "Traffic center", "LAN"),
+            periph=[("camera", "Camera 1", "LAN"), ("camera", "Camera 2", "LAN"), ("camera", "Camera 3", "LAN")]),
+    7: dict(line="UNO", model="UNO-2484G", cat="Solar energy", title="Keeping solar readings<br>when the link drops",
+            intro="A remote solar site sends inverter and meter readings to the office, but the uplink is not always reliable.",
+            solution="The <b>UNO-2484G</b> collects inverter and meter readings on site and <b>stores them locally</b> until the link returns.",
+            benefits=["<b>No gaps</b> in the production record", "Readings upload when the <b>connection returns</b>"],
+            photo="07", role="Site controller", up=("server", "Office SCADA", "LAN"),
+            periph=[("solar", "Inverters", "LAN"), ("sensor", "Meters", "LAN"), ("light", "Alarm contact", "I/O")]),
+    8: dict(line="AIR", model="AIR-030", cat="Fuel retail", title="Watching an unattended<br>fuel station",
+            intro="At night the station runs without staff. If something looks wrong at a pump, the system must react at once.",
+            solution="Pump cameras feed an <b>AIR-030</b> edge AI system, which watches each refuelling and <b>raises the alarm</b> when something looks wrong.",
+            benefits=["<b>Every pump</b> is watched, day and night", "Alarms <b>at the pump</b>, not after the fact"],
+            photo="08", role="Edge AI system", up=("server", "Monitoring center", "LAN"),
+            periph=[("camera", "Pump camera 1", "LAN"), ("camera", "Pump camera 2", "LAN"), ("light", "Alarm LED", "DIO"), ("motor", "Fuel dispenser", "COM")]),
+    9: dict(line="EPC", model="EPC-T4286", cat="Worker safety", title="Every safety alarm<br>on one line screen",
+            intro="Light curtains, door switches and e-stops along the line each raise their own alarm. Supervisors need to see them all in one place.",
+            solution="An <b>EPC-T4286</b> collects alarms from every station and shows them together on one <b>line dashboard</b>.",
+            benefits=["Supervisors see <b>every alarm</b> in one place", "Each event is <b>logged</b> for review"],
+            photo="09", role="IoT data server", up=("server", "Safety log", "LAN"),
+            periph=[("sensor", "Light curtains", "I/O"), ("door", "Door switches", "I/O"), ("display", "Line dashboard", "Display")]),
+    10: dict(line="ARK", model="ARK-1252", cat="Access control", title="Visitor sign-in<br>at the lobby kiosk",
              intro="Visitors sign in at a lobby kiosk that scans an ID, takes a photo and prints a badge before the gate opens.",
              solution="ID scanner, camera and badge printer run on USB. The <b>ARK-1252</b> opens the gate through <b>DIO</b>.",
              benefits=["<b>Sign-in, badge and gate</b> on one computer", "Visitor records go to the host system"],
              photo=None, role="Check-in PC", up=("server", "Visitor system", "LAN"),
              periph=[("card", "ID scanner", "USB"), ("camera", "Camera", "USB"), ("printer", "Badge printer", "USB"), ("gate", "Gate", "DIO")]),
-    11: dict(cat="Robotics", title="Vision and motion<br>on separate networks",
-             intro="Items arrive on a conveyor in any position. A camera finds each one so a robot arm can pick it in time.",
-             solution="The <b>ARK-1252</b> reads the camera on one LAN port and sends pick positions to the robot on <b>another</b>.",
-             benefits=["<b>Image traffic stays off</b> the robot network", "DIO reads the cell's <b>safety door</b>"],
-             photo="11", role="Vision PC", up=("server", "Line control", "LAN"),
-             periph=[("camera", "Vision camera", "LAN"), ("robot", "Robot controller", "LAN"), ("door", "Safety door", "DIO")]),
-    12: dict(cat="Mobile robots", title="A small computer that<br>rides on the robot",
+    11: dict(line="UNO", model="UNO-2484G", cat="Robotics", title="One record for<br>every robot cell",
+             intro="Each robot cell has its own controller, safety door and part counter. Maintenance needs their status in one record.",
+             solution="A <b>UNO-2484G</b> reads each cell's controller and door switch and keeps <b>one record</b> for the whole line.",
+             benefits=["<b>Cell status</b> in one place", "Faster checks when a cell <b>stops</b>"],
+             photo="11", role="Cell gateway", up=("server", "Maintenance system", "LAN"),
+             periph=[("robot", "Robot controller", "LAN"), ("door", "Safety door", "I/O"), ("sensor", "Part counter", "I/O")]),
+    12: dict(line="ARK", model="ARK-1252", cat="Mobile robots", title="A small computer that<br>rides on the robot",
              intro="A mobile robot carries a lidar, a camera and a status screen around a dusty warehouse.",
              solution="Lidar and camera connect over LAN and USB. The <b>ARK-1252</b> sends drive commands to the <b>motor controller</b>.",
              benefits=["<b>No fan to clog</b> with warehouse dust", "Enough ports for <b>every sensor</b>"],
@@ -151,24 +153,34 @@ def _pill(cx, cy, label):
             f'<text x="{cx:.1f}" y="{cy + 2.4:.1f}" font-size="6.8" font-weight="700" fill="#fff" text-anchor="middle">{esc(label)}</text>')
 
 
+def product_size(model):
+    from PIL import Image
+    return Image.open(os.path.join(HERE, "img", "products", f"{model}.png")).size
+
+
+PERIPH_X = {2: [70, 190], 3: [45, 130, 215], 4: [36, 98, 160, 222]}
+
+
 def diagram(s):
     W, H = 260, 134
     px, pw, ph = 88, 76, 44          # product centre x, image width, height
     out = [f'<svg class="diag" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid meet" '
-           f'aria-label="ARK-1252 system diagram">']
+           f'aria-label="{s["model"]} system diagram">']
     # upstream system to the right of the product
     ic, label, iface = s["up"]
-    out.append(f'<line x1="{px + pw / 2 + 2}" y1="22" x2="206" y2="22" stroke="{LINE}" stroke-width="1.2"/>')
+    iw, ih = product_size(s["model"])
+    shown_w = min(pw, ph * iw / ih)
+    out.append(f'<line x1="{px + shown_w / 2 + 3:.1f}" y1="22" x2="206" y2="22" stroke="{LINE}" stroke-width="1.2"/>')
     out.append(_pill(166, 22, iface))
     out.append(_circle(218, 22, ic, 12))
     out.append(f'<text x="218" y="45" font-size="8" font-weight="700" fill="{TEXT}" text-anchor="middle">{esc(label)}</text>')
     # product photo, model, role
-    out.append(f'<image href="img/ark1252.png" x="{px - pw / 2}" y="1" width="{pw}" height="{ph}" preserveAspectRatio="xMidYMid meet"/>')
-    out.append(f'<text x="{px}" y="54" font-size="10" font-weight="700" fill="{HEAD}" text-anchor="middle">ARK-1252</text>')
+    out.append(f'<image href="img/products/{s["model"]}.png" x="{px - pw / 2}" y="1" width="{pw}" height="{ph}" preserveAspectRatio="xMidYMid meet"/>')
+    out.append(f'<text x="{px}" y="54" font-size="10" font-weight="700" fill="{HEAD}" text-anchor="middle">{s["model"]}</text>')
     out.append(f'<text x="{px}" y="63" font-size="7" fill="{GREY}" text-anchor="middle" letter-spacing=".3">{esc(s["role"])}</text>')
     # bus to peripherals
     n = len(s["periph"])
-    xs = [45, 130, 215] if n == 3 else [36 + i * (186 / (n - 1)) for i in range(n)]
+    xs = PERIPH_X[n]
     bus = 76
     out.append(f'<line x1="{px}" y1="67" x2="{px}" y2="{bus}" stroke="{LINE}" stroke-width="1.2"/>')
     out.append(f'<line x1="{min(xs + [px]):.1f}" y1="{bus}" x2="{max(xs + [px]):.1f}" y2="{bus}" stroke="{LINE}" stroke-width="1.2"/>')
@@ -234,7 +246,7 @@ RULE = ('<svg class="abs prule" viewBox="0 0 179 5.5" preserveAspectRatio="none"
 def page(i, theme, pair, side):
     a, b = pair
     return f"""
-<div class="page">
+<div class="page {'even' if i % 2 == 0 else 'odd'}">
   <h1 class="abs ptitle">Success Stories</h1>
   <div class="abs ptheme">{esc(theme)}</div>
   {RULE}
@@ -242,7 +254,7 @@ def page(i, theme, pair, side):
   {story(b, 135, side)}
   {more(a, b)}
   <img class="abs flogo" src="img/logo-trim.png" alt="ADVANTECH">
-  <div class="abs fcredit">Scene images from Advantech reference materials, for layout only</div>
+  <div class="abs fcredit">Scene and product images from Advantech reference materials, for layout only</div>
   <div class="abs fnum">{i:02d}</div>
 </div>"""
 
@@ -250,11 +262,11 @@ def page(i, theme, pair, side):
 def build():
     body = "".join(page(i, *p) for i, p in enumerate(PAGES, start=1))
     doc = f"""<!doctype html>
-<!-- ARK-1252 Success Stories · draft v0.5 · generated by build.py; edit build.py and rebuild. -->
+<!-- ISG2 Success Stories · draft v0.6 · generated by build.py; edit build.py and rebuild. -->
 <html data-size="A4" lang="en">
 <head>
 <meta charset="utf-8">
-<title>ARK-1252 Success Stories — draft</title>
+<title>ISG2 Success Stories — draft</title>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>{body}
