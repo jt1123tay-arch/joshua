@@ -194,7 +194,7 @@ def card(no, s, side):
         {photo}<div class="fade"></div>{tk}
         <div class="ctext">
           <div class="lab"><b>{no:02d}</b><i></i><span>{esc(s["cat"])}</span></div>
-          <h3>{s["title"]}</h3>
+          <h2>{s["title"]}</h2>
           <p>{esc(s["intro"])}</p>
         </div>
       </div>"""
@@ -222,7 +222,7 @@ def more(a, b):
                 f'<span>Scan for the full story (sample QR, no link yet)</span></div></div>')
     return f"""
     <div class="abs more">
-      <h4>Learn more</h4>
+      <h3>Learn more</h3>
       <div class="row">{item(a)}{item(b)}</div>
     </div>"""
 
