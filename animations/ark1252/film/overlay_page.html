@@ -86,7 +86,7 @@ const SHOT = {
     text(T('Wide-range power input', '寬壓電源輸入'), W / 2, 276, 38, INK2, { w: 500, al: 'center', a: 2.0 });
   },
   s08() {
-    tag(2, 0); head(T('Triple 4K displays', '三螢幕 4K 輸出'), 166, 0, .2, 74, { x: W / 2, al: 'center' });
+    tag(2, 0); note(T('Screen content is illustrative.', '螢幕畫面為示意。'), 0, .4); head(T('Triple 4K displays', '三螢幕 4K 輸出'), 166, 0, .2, 74, { x: W / 2, al: 'center' });
     [['mon0', 'USB-C'], ['mon1', 'DP 1.4a'], ['mon2', 'HDMI 2.1']].forEach(([m, s], i) => text(s, P(m)[0], P(m)[1] - 22, 36, BLUE, { w: 600, al: 'center', a: .55 + .28 * i }));
   },
   s09() {
