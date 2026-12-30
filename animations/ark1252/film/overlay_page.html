@@ -1,0 +1,143 @@
+<!doctype html><meta charset="utf-8">
+<style>body{margin:0;background:#777}canvas{display:block}</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Text layer of the ARK-1252 film. draw(shot, f) paints one frame on a transparent 1920x1080 canvas.
+// Positions that must follow the 3D picture come from anchors.json (written by film.py).
+const FPS = 24, W = 1920, H = 1080, c = document.getElementById('c'), g = c.getContext('2d');
+const NAVY = '#0a1f3f', INK2 = '#33475f', BLUE = '#0a5bd0', WHITE = '#ffffff', PALE = '#c9d8ea', SKY = '#6db4ff', AMBER = '#ffa94d';
+const X0 = 110;
+let L = 'en', ANCH = {}, LOGO = null, key = '';
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), eo = t => 1 - (1 - cl(t)) ** 3, lerp = (a, b, t) => a + (b - a) * t;
+const T = (en, zh) => L === 'zh' ? zh : en;
+const FONT = '"Barlow","Noto Sans TC"';
+let DUR = 4, t = 0;
+// visibility: in at a, out by b (defaults to the end of the shot); returns [alpha, slide offset]
+const vis = (a, b = DUR, noOut = false) => { const i = eo((t - a) / .42), o = noOut ? 1 : cl((b - t) / .16); return [i * o, (1 - i) * 26]; };
+function text(s, x, y, size, col, o = {}) {
+  const { w = 600, al = 'left', a = 0, b = DUR, font = FONT, ls = 0, noOut = false, halo = 0 } = o, [al_, dy] = vis(a, b, noOut);
+  if (al_ <= .003) return 0;
+  g.save(); g.globalAlpha = al_; g.font = `${w} ${size}px ${font}`; g.textAlign = al; g.letterSpacing = ls + 'px'; g.fillStyle = col;
+  if (halo) { g.shadowColor = halo; g.shadowBlur = size * .5; }
+  g.fillText(s, x, y + dy); const m = g.measureText(s).width; g.restore();
+  key += s + al_.toFixed(3) + dy.toFixed(1) + x.toFixed(1) + y.toFixed(1); return m;
+}
+function line(pts, col, a, { b = DUR, w = 2.5, d = .38, ticks = 0, dot = false } = {}) {
+  const p = eo((t - a) / d), o = cl((b - t) / .16); if (p <= .003 || o <= .003) return;
+  const len = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1])), tot = len.reduce((x, y) => x + y, 0);
+  g.save(); g.globalAlpha = o; g.strokeStyle = g.fillStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(...pts[0]); let left = tot * p, end = pts[0];
+  for (let i = 0; i < len.length && left > 0; i++) { const u = Math.min(1, left / len[i]); end = [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]; g.lineTo(...end); left -= len[i]; }
+  g.stroke();
+  if (dot) { g.beginPath(); g.arc(...pts[0], 6.5, 0, 7); g.fill(); }
+  if (ticks) { const n = pts.length - 1, dx = pts[n][0] - pts[0][0], dy = pts[n][1] - pts[0][1], q = Math.hypot(dx, dy), nx = -dy / q * ticks, ny = dx / q * ticks;
+    for (const e of [pts[0], end]) { g.beginPath(); g.moveTo(e[0] - nx, e[1] - ny); g.lineTo(e[0] + nx, e[1] + ny); g.stroke(); } }
+  g.restore(); key += pts.flat().map(v => v.toFixed(1)).join() + p.toFixed(3) + o.toFixed(3);
+}
+function scrim(x0, x1, rgb, amt) { const q = g.createLinearGradient(x0, 0, x1, 0); for (let i = 0; i <= 8; i++) { const u = i / 8, e = 1 - u * u * (3 - 2 * u); q.addColorStop(u, `rgba(${rgb},${(amt * e).toFixed(4)})`); } g.fillStyle = q; g.fillRect(0, 0, W, H); }
+function scrimV(y0, y1, rgb, amt) { const q = g.createLinearGradient(0, y0, 0, y1); for (let i = 0; i <= 8; i++) { const u = i / 8, e = 1 - u * u * (3 - 2 * u); q.addColorStop(u, `rgba(${rgb},${(amt * e).toFixed(4)})`); } g.fillStyle = q; g.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); }
+const LIGHT = '214,222,232', DARK = '6,12,22';
+const CH = { 1: ['Edge AI', '邊緣 AI'], 2: ['Connectivity', '連接能力'], 3: ['Built for the cabinet', '適合控制箱安裝'], 4: ['Expansion', '擴充彈性'], 5: ['Remote management', '遠端管理'] };
+function tag(n, dark, first) {            // product + chapter marker, stays up for the whole chapter
+  const a = first === 1 ? .1 : first || -9, col = dark ? WHITE : NAVY, o = { a, noOut: true };
+  const m = text('ARK-1252', X0, 96, 21, col, { ...o, w: 400, font: 'Michroma', ls: .5 });
+  const [v] = vis(a, 1, true); g.save(); g.globalAlpha = v * .45; g.fillStyle = col; g.fillRect(X0 + m + 22, 74, 2, 28); g.restore();
+  const m2 = text('0' + n, X0 + m + 46, 99, 31, dark ? SKY : BLUE, { ...o, w: 700 });
+  text(T(...CH[n]), X0 + m + 46 + m2 + 14, 99, 31, col, { ...o, w: 600 });
+}
+const head = (s, y, dark, a = .25, size = 74, o = {}) => text(s, o.x ?? X0, y, L === 'zh' ? size * .92 : size, dark ? WHITE : NAVY, { w: 600, a, ls: L === 'zh' ? 1 : -.8, ...o });
+const sub = (s, y, dark, a = .45, size = 38, o = {}) => text(s, o.x ?? X0, y, size, dark ? PALE : INK2, { w: 500, a, ...o });
+const foot = (s, dark, a = .5) => text(s, X0, 1012, 25, dark ? '#a9bad0' : '#43566f', { w: 500, a });
+const note = (s, dark, a = .5) => text(s, X0, 144, 25, dark ? '#a9bad0' : '#43566f', { w: 500, a });   // qualifiers sit under the chapter marker
+const illus = (dark, a) => note(T('Internal layout is illustrative.', '內部配置為示意。'), dark, a);
+let P = n => [0, 0];
+const SHOT = {
+  s01() { const k = cl(1 - t / .5); if (k > 0) { g.fillStyle = `rgba(0,0,0,${k})`; g.fillRect(0, 0, W, H); key += 'k' + k; } },
+  s02() {
+    text('ARK-1252', W / 2, 178, 104, NAVY, { w: 400, font: 'Michroma', al: 'center', a: .1 });
+    text(T('DIN-rail fanless edge computer', 'DIN 導軌式無風扇邊緣電腦'), W / 2, 254, 46, INK2, { w: 500, al: 'center', a: .4, ls: L === 'zh' ? 2 : 0 });
+  },
+  s03() {
+    tag(1, 0, 1); head('Intel® Core™', 476, 0, 1.15, 80); head('Series 3', 562, 0, 1.23, 80);
+    sub(T('Processor, up to 4.6 GHz', '處理器，最高 4.6 GHz'), 630, 0, 1.4, 44); illus(0);
+  },
+  s04() {
+    scrim(420, 1230, DARK, .80); tag(1, 1);
+    sub(T('Up to', '最高'), 404, 1, .8, 46);
+    text('41 TOPS', X0 - 6, 528, 106, WHITE, { w: 400, font: 'Michroma', a: .95, ls: -2 });
+    sub(T('AI capability (INT8)', 'AI 運算能力（INT8）'), 604, 1, 1.25, 46); illus(1);
+  },
+  s05() { tag(1, 0); head('DDR5-6400', 500, 0, .15, 84); sub(T('Up to 64 GB', '最高 64 GB'), 572, 0, .35, 44); illus(0, .2); },
+  s06() {
+    tag(2, 0, 1);
+    const lab = (x, a, b, s1, s2, al = 'center') => { text(s1, x, 216, 60, NAVY, { w: 600, al, a, b, ls: -.5 }); if (s2) text(s2, x, 274, 36, INK2, { w: 500, al, a: a + .08, b }); };
+    const mx = (...n) => cl(n.reduce((s, k) => s + P(k)[0], 0) / n.length, 330, W - 330);
+    lab(mx('dio'), .45, 1.5, '8-bit DIO', T('Digital I/O', '數位輸入／輸出'));
+    lab(mx('lan1', 'lan2', 'lan3'), 1.45, 2.68, '3 × GbE', T('2 × 2.5 GbE + 1 × 1 GbE', '2 × 2.5 GbE + 1 × 1 GbE'));
+    lab(mx('usb12', 'usb34', 'usb56', 'usb7'), 2.66, 3.86, '7 × USB-A', T('2 × USB 3.2 + 5 × USB 2.0', '2 × USB 3.2 + 5 × USB 2.0'));
+    lab(P('usbc')[0] + 58, 3.84, 6, 'USB-C', 'DP Alt Mode, 5 V / 3 A', 'right');
+    lab(P('hdmi')[0] - 58, 4.5, 6, 'HDMI 2.1 + DP 1.4a', '', 'left');
+  },
+  s07() {
+    tag(2, 0);
+    text('4 × COM', W / 2, 216, 66, NAVY, { w: 600, al: 'center', a: .45, b: 1.92, ls: -.5 });
+    text('2 × RS-232/422/485 + 2 × RS-422/485', W / 2, 276, 38, INK2, { w: 500, al: 'center', a: .53, b: 1.92 });
+    text('12–28 VDC', W / 2, 216, 66, NAVY, { w: 600, al: 'center', a: 1.92, ls: -.5 });
+    text(T('Wide-range power input', '寬壓電源輸入'), W / 2, 276, 38, INK2, { w: 500, al: 'center', a: 2.0 });
+  },
+  s08() {
+    tag(2, 0); head(T('Triple 4K displays', '三螢幕 4K 輸出'), 166, 0, .2, 74, { x: W / 2, al: 'center' });
+    [['mon0', 'USB-C'], ['mon1', 'DP 1.4a'], ['mon2', 'HDMI 2.1']].forEach(([m, s], i) => text(s, P(m)[0], P(m)[1] - 22, 36, BLUE, { w: 600, al: 'center', a: .55 + .28 * i }));
+  },
+  s09() {
+    scrim(0, 900, LIGHT, .5 * eo((t - 1.0) / .5)); key += t < 1.6 ? t : ''; tag(3, 0, 1.15);
+    head(T('Clips onto', '直接扣上'), 262, 0, 1.3, 84); head(T('a DIN rail', 'DIN 導軌'), 352, 0, 1.38, 84);
+    note(T('Mounting bracket is illustrative.', '安裝扣具為示意。'), 0, 1.5);
+  },
+  s10() {
+    tag(3, 0); head(T('Compact body', '小巧機身'), 236, 0, .15, 80); sub('173 × 60 × 141 mm', 304, 0, .35, 44);
+    const dim = (a, b, s, at, dx, dy, al) => { const p = P(a), q = P(b); line([p, q], BLUE, at, { w: 3.5, ticks: 13, d: .45 }); text(s, lerp(p[0], q[0], .5) + dx, lerp(p[1], q[1], .5) + dy, 48, BLUE, { w: 700, al, a: at + .2 }); };
+    dim('w0', 'w1', '173 mm', .25, -22, 62, 'right'); dim('d0', 'd1', '141 mm', .6, 26, 44, 'left'); dim('h0', 'h1', '60 mm', .95, -28, 14, 'right');
+  },
+  s11() {
+    tag(3, 0); head(T('Fanless cooling', '無風扇散熱'), 440, 0, .2, 84);
+    text('−20 ~ 60 °C', X0, 536, 64, BLUE, { w: 600, a: .9, ls: -.5 }); text('*', X0 + (g.font = `600 64px ${FONT}`, g.measureText('−20 ~ 60 °C').width) - 2, 520, 44, BLUE, { w: 600, a: .9 });
+    sub(T('Operating temperature', '操作溫度'), 594, 0, 1.05, 40);
+    foot(T('* With extended-temperature peripherals and 0.7 m/s airflow.', '* 須搭配寬溫週邊元件與 0.7 m/s 風速。'), 0, .9);
+  },
+  s12() {
+    tag(4, 0, 1); head(T('Three M.2 slots', '三組 M.2 插槽'), 500, 0, .3, 84); illus(0);
+    const card = (n, x, a, s1, s2) => { const p = P('m2' + n); text(s1, x, 150, 42, NAVY, { w: 600, a }); text(s2, x, 198, 36, INK2, { w: 500, a: a + .06 }); line([[p[0], p[1]], [x + 60, 220]], BLUE, a - .1, { dot: true }); };
+    card('M', 800, 2.35, 'M-Key 2280', 'NVMe SSD'); card('B', 1150, 1.7, 'B-Key 3042/3052', T('5G or iDoor', '5G 或 iDoor')); card('E', 1540, 2.0, 'E-Key 2230', T('Wi-Fi or AI card', 'Wi-Fi 或 AI 卡'));
+    const q = P('idoor'), s = T('Optional: iDoor, CAN, PoE', '選配：iDoor、CAN、PoE'); const m = text(s, X0, 800, 42, NAVY, { w: 600, a: 3.9 });
+    if (m) line([[q[0] - 40, q[1] + 6], [X0 + m + 28, 786]], BLUE, 3.8, { dot: true });
+  },
+  s13() {
+    scrimV(0, 420, DARK, .45); scrimV(1080, 840, DARK, .82); tag(5, 1, 1);
+    head(T('Manage units remotely', '遠端管理每一台設備'), 236, 1, .3, 74);
+    const row = (y, col, n, s, a) => { line([[X0, y - 12], [X0 + 54, y - 12]], col, a, { w: 7, d: .3 }); const m = text(n, X0 + 78, y, 37, WHITE, { w: 700, a }); text(s, X0 + 78 + (g.font = `700 37px ${FONT}`, g.measureText(n).width) + 18, y, 37, PALE, { w: 500, a: a + .06 }); };
+    row(1000, '#3f9bff', 'DeviceOn', T('health monitoring and remote maintenance', '健康狀態監測與遠端維護'), .9);
+    row(1050, AMBER, 'EdgeBMC', T('out-of-band monitoring and control', '帶外（OOB）硬體監控與控制'), 1.4);
+    const u = P('u3b'), xs = 1190;      // status of the fourth unit
+    line([[u[0], u[1] + 14], [u[0], 958]], WHITE, 2.25, { w: 3, d: .25 });
+    text(T('OS network link down', '作業系統網路中斷'), xs, 1000, 37, WHITE, { w: 700, a: 2.3 });
+    text(T('EdgeBMC channel stays separate', 'EdgeBMC 通道獨立運作'), xs, 1050, 37, AMBER, { w: 700, a: 2.9 });
+    note(T('Scenario is illustrative.', '情境為示意。'), 1);
+  },
+  s14() {
+    const o = { noOut: true }; const [v, dy] = vis(.1, 9, true);
+    g.save(); g.globalAlpha = v; g.drawImage(LOGO, X0, 300 + dy, 330, 330 * 73 / 360); g.restore(); key += v.toFixed(3);
+    text('ARK-1252', X0 - 4, 492, 92, NAVY, { ...o, w: 400, font: 'Michroma', a: .25, ls: -1 });
+    text(T('DIN-rail fanless edge computer', 'DIN 導軌式無風扇邊緣電腦'), X0, 566, 44, INK2, { ...o, w: 500, a: .4 });
+    text('www.advantech.com', X0, 668, 40, BLUE, { ...o, w: 600, a: .7 });
+    text(T('Based on the preliminary datasheet. Specifications may change.', '依初步規格書製作，規格可能變更。'), X0, 1012, 25, '#43566f', { ...o, w: 500, a: .7 });
+    const k = cl((t - DUR + .5) / .42); if (k > 0) { g.fillStyle = `rgba(0,0,0,${k})`; g.fillRect(0, 0, W, H); key += 'k' + k; }
+  },
+};
+async function init(lang, anch, logo) { L = lang; ANCH = anch; await Promise.all(document.fonts.values().map ? [...document.fonts].map(f => f.load()) : []); LOGO = new Image(); LOGO.src = logo; await LOGO.decode(); }
+function draw(shot, f, n) {
+  t = f / FPS; DUR = n / FPS; key = shot; const A = (ANCH[shot] || {})[f] || {}; P = k => { const v = A[k] || [0, 0]; return [v[0] * W, v[1] * H]; };
+  g.clearRect(0, 0, W, H); SHOT[shot](); return key;
+}
+const png = () => c.toDataURL('image/png').slice(22);
+</script>
