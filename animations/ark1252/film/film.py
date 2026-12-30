@@ -158,7 +158,7 @@ class S04(Shot):
         for o in self.G["board"].children:
             if o.name.startswith("cpu_die"): o.data.materials[0] = m
         l = bpy.data.lights.new("cpu_l", "POINT"); l.color = (0.15, 0.5, 1); l.shadow_soft_size = 0.12; l.energy = 0
-        self.pl = bpy.data.objects.new("cpu_l", l); self.sc.collection.objects.link(self.pl); self.pl.location = (0.04, .72, .56)
+        self.pl = bpy.data.objects.new("cpu_l", l); self.sc.collection.objects.link(self.pl); self.pl.location = (0.04, .72, .56); self.pl.visible_glossy = False          # no mirror image of the lamp on the board
         self.extra = {"die": lambda: Vector((0.04, .72, .39))}
     def frame(self, t, u):
         e = ss(u)
