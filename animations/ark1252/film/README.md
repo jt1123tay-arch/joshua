@@ -12,12 +12,25 @@
 | 05 Remote management | 50–56 秒 | DeviceOn、EdgeBMC 帶外管理 |
 | 片尾 | 56–59.5 秒 | Logo、產品名、網址 |
 
+## 成品
+
+`output/` 共 12 支，1920x1080、24 fps、H.264／AAC，沒有旁白。3D 以 1280x720 算圖後放大，文字為原生 1080p。
+
+| 檔名 | 長度 |
+| --- | --- |
+| `ARK-1252_film_{en,zh}.mp4` | 59.5 秒 |
+| `ARK-1252_series1_edge-ai_{en,zh}.mp4` | 15.5 秒 |
+| `ARK-1252_series2_connectivity_{en,zh}.mp4` | 15.5 秒 |
+| `ARK-1252_series3_cabinet_{en,zh}.mp4` | 15.5 秒 |
+| `ARK-1252_series4_expansion_{en,zh}.mp4` | 9.5 秒 |
+| `ARK-1252_series5_remote-management_{en,zh}.mp4` | 9.5 秒 |
+
 ## 重新產生
 
 ```bash
 pip install bpy numpy scipy pillow                       # Blender 5.x 模組，需要 Python 3.13
 npm i playwright @expo-google-fonts/michroma @expo-google-fonts/barlow @expo-google-fonts/noto-sans-tc
-python film.py --shot all --out frames --samples 9       # 3D 畫面 1280x720；4 核 CPU 約 2 小時，中斷後重跑會接續
+python film.py --shot all --out frames --samples 9       # 3D 畫面 1280x720；4 核 CPU 約 2.5 小時，中斷後重跑會接續
 FONT_DIR=node_modules/@expo-google-fonts node overlay.js en frames text/en
 FONT_DIR=node_modules/@expo-google-fonts node overlay.js zh frames text/zh
 python assemble.py --frames frames --text text/en --lang en --out output
