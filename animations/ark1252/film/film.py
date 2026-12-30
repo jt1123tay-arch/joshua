@@ -330,33 +330,15 @@ class S10(Shot):
         estr("pwrled", 2.0)
 
 class S11(Shot):
-    """Upright unit, air rising through the fins."""
+    """Upright unit; the rising air between the fins is drawn in the overlay from the a<i>b/m/t anchors."""
     lens, cyc_az = 60, 62
     def setup(self):
         self.root.matrix_world = Matrix.Translation((-0.30, 0, W / 2 * S)) @ UP
-        self.rib = []; rnd = random.Random(8); m = bpy.data.materials.new("air"); m.use_nodes = True; nt = m.node_tree
-        b = nt.nodes["Principled BSDF"]; g = nt.nodes.new("ShaderNodeNewGeometry"); sep = nt.nodes.new("ShaderNodeSeparateXYZ"); mr = nt.nodes.new("ShaderNodeMapRange"); cr = nt.nodes.new("ShaderNodeValToRGB")
-        nt.links.new(g.outputs["Position"], sep.inputs[0]); nt.links.new(sep.outputs["Z"], mr.inputs["Value"]); mr.inputs["From Min"].default_value = 0.0; mr.inputs["From Max"].default_value = 2.1
-        nt.links.new(mr.outputs[0], cr.inputs[0]); e = cr.color_ramp.elements; e[0].color = (0.05, 0.36, 1, 1); e[1].color = (1, 0.55, 0.26, 1); q = cr.color_ramp.elements.new(.55); q.color = (.62, .72, .95, 1)
-        nt.links.new(cr.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.5; b.inputs["Alpha"].default_value = 0.42; b.inputs["Specular IOR Level"].default_value = 0; b.inputs["Base Color"].default_value = (0, 0, 0, 1)
-        tp = bpy.data.curves.new("taper", "CURVE"); tp.dimensions = "2D"; s_ = tp.splines.new("POLY"); s_.points.add(4)
-        for i, (x, y) in enumerate(((0, 0), (.3, .45), (.7, 1), (.93, .7), (1, 0))): s_.points[i].co = (x, y, 0, 1)
-        to = bpy.data.objects.new("taper", tp); self.sc.collection.objects.link(to); to.hide_render = True
         for i in range(22):
-            yc = (D - (12.1 + 5.0 * i) - 2.5) * S; cu = bpy.data.curves.new("air", "CURVE"); cu.dimensions = "3D"; sp = cu.splines.new("NURBS"); n = 9; sp.points.add(n - 1)
-            ph = rnd.random() * 6
-            for q in range(n):
-                f = q / (n - 1); z = lerp(-.02, 2.35, f); over = clamp((f - .74) / .26)
-                sp.points[q].co = (0.292 + .10 * over * math.sin(ph + f * 5), yc + .07 * over * math.sin(ph * 2 + f * 6), z, 1)
-            sp.use_endpoint_u = True; sp.order_u = 4; cu.resolution_u = 10; cu.bevel_depth = 0.0105; cu.bevel_resolution = 1; cu.taper_object = to; cu.taper_radius_mode = "MULTIPLY" if False else "OVERRIDE"
-            cu.use_map_taper = True; cu.materials.append(m); o = bpy.data.objects.new("air", cu); self.sc.collection.objects.link(o); o.visible_shadow = False
-            o["ph"] = rnd.random(); o["sp"] = rnd.uniform(.42, .6); self.rib.append(o)
-        self.extra = {"finmid": lambda: Vector((.3, .7, .9))}
+            y = (D - (12.1 + 5.0 * i) - 2.5) * S
+            for q, z in enumerate((0.02, W * S, W * S + 0.62)): self.extra[f"a{i}{'bmt'[q]}"] = (lambda y_=y, z_=z: Vector((.297, y_, z_)))
     def frame(self, t, u):
         self.look(lerp(74, 58, ss(u)), lerp(9, 12, ss(u)), lerp(7.4, 8.0, ss(u)), (0.05, .66, 1.04), sx=-0.16)
-        for o in self.rib:
-            p = ((t * o["sp"] + o["ph"]) % 1.0) * 1.42; a, b = clamp(p - .42), clamp(p); o.data.bevel_factor_start, o.data.bevel_factor_end = a, b
-            o.hide_render = (b - a) < .02
         estr("pwrled", 2.0)
 
 # ---------------------------------------------------------------- 04 expansion

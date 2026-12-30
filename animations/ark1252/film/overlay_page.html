@@ -36,6 +36,26 @@ function line(pts, col, a, { b = DUR, w = 2.5, d = .38, ticks = 0, dot = false }
 }
 function scrim(x0, x1, rgb, amt) { const q = g.createLinearGradient(x0, 0, x1, 0); for (let i = 0; i <= 8; i++) { const u = i / 8, e = 1 - u * u * (3 - 2 * u); q.addColorStop(u, `rgba(${rgb},${(amt * e).toFixed(4)})`); } g.fillStyle = q; g.fillRect(0, 0, W, H); }
 function scrimV(y0, y1, rgb, amt) { const q = g.createLinearGradient(0, y0, 0, y1); for (let i = 0; i <= 8; i++) { const u = i / 8, e = 1 - u * u * (3 - 2 * u); q.addColorStop(u, `rgba(${rgb},${(amt * e).toFixed(4)})`); } g.fillStyle = q; g.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); }
+// rising air: soft streaks that run up the gaps between the fins (b -> m) and drift apart above the unit (m -> t)
+function airflow(fade) {
+  const mixc = (a, b, u) => a.map((v, i) => Math.round(lerp(v, b[i], u))), col = v => v < .55 ? mixc([40, 130, 255], [176, 214, 255], v / .55) : mixc([176, 214, 255], [255, 246, 238], cl((v - .55) / .28));
+  const o = airflow.c ||= new OffscreenCanvas(W, H), h = o.getContext('2d'); h.lineCap = 'butt';
+  for (const [wd, al, blur] of [[15, .20, 7], [6, .62, 1.6]]) {
+    h.clearRect(0, 0, W, H); h.lineWidth = wd;
+    for (let i = 0; i < 22; i++) {
+      const b = P(`a${i}b`), m = P(`a${i}m`), e = P(`a${i}t`), ph = (i * .618) % 1, sp = .30 + .10 * ((i * .371) % 1);
+      const at = v => { if (v < .72) { const u = v / .72; return [lerp(b[0], m[0], u), lerp(b[1], m[1], u)]; } const u = (v - .72) / .28; return [lerp(m[0], e[0], u) + Math.sin(i * 2.1 + u * 3.2 + t * 1.3) * 16 * u * u, lerp(m[1], e[1], u)]; };
+      for (let k = 0; k < 2; k++) {
+        const hd = ((t * sp + ph + k * .5) % 1) * 1.5, LEN = .42, n = 22;
+        for (let q = 0; q < n; q++) { const v0 = hd - LEN * (q + 1) / n, v1 = hd - LEN * q / n; if (v0 < 0 || v1 > 1) continue;
+          const u = q / n, env = Math.sin(Math.PI * u) ** 1.3 * cl(v0 / .08) * cl((1 - v1) / .22); if (env < .02) continue;
+          const p0 = at(v0), p1 = at(v1), c_ = col((v0 + v1) / 2); h.strokeStyle = `rgba(${c_},${(env * al * fade).toFixed(3)})`; h.beginPath(); h.moveTo(...p0); h.lineTo(...p1); h.stroke(); }
+      }
+    }
+    g.save(); g.filter = `blur(${blur}px)`; g.drawImage(o, 0, 0); g.restore();      // one blur per layer
+  }
+  key += 'air' + t;
+}
 const LIGHT = '214,222,232', DARK = '6,12,22';
 const CH = { 1: ['Edge AI', '邊緣 AI'], 2: ['Connectivity', '連接能力'], 3: ['Built for the cabinet', '適合控制箱安裝'], 4: ['Expansion', '擴充彈性'], 5: ['Remote management', '遠端管理'] };
 function tag(n, dark, first) {            // product + chapter marker, stays up for the whole chapter
@@ -100,7 +120,7 @@ const SHOT = {
     dim('w0', 'w1', '173 mm', .25, -22, 62, 'right'); dim('d0', 'd1', '141 mm', .6, 26, 44, 'left'); dim('h0', 'h1', '60 mm', .95, -28, 14, 'right');
   },
   s11() {
-    tag(3, 0); head(T('Fanless cooling', '無風扇散熱'), 440, 0, .2, 84);
+    airflow(eo(t / .6) * cl((DUR - t) / .2)); tag(3, 0); head(T('Fanless cooling', '無風扇散熱'), 440, 0, .2, 84);
     text('−20 ~ 60 °C', X0, 536, 64, BLUE, { w: 600, a: .9, ls: -.5 }); text('*', X0 + (g.font = `600 64px ${FONT}`, g.measureText('−20 ~ 60 °C').width) - 2, 520, 44, BLUE, { w: 600, a: .9 });
     sub(T('Operating temperature', '操作溫度'), 594, 0, 1.05, 40);
     foot(T('* With extended-temperature peripherals and 0.7 m/s airflow.', '* 須搭配寬溫週邊元件與 0.7 m/s 風速。'), 0, .9);
