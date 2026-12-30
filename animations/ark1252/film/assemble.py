@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 N = dict(s01=96, s02=96, s03=96, s04=120, s05=72, s06=144, s07=72, s08=72, s09=120, s10=72, s11=96, s12=144, s13=144, s14=84)
 CUTS = {"film": list(N), "series1_edge-ai": ["s03", "s04", "s05", "s14"], "series2_connectivity": ["s06", "s07", "s08", "s14"], "series3_cabinet": ["s09", "s10", "s11", "s14"],
         "series4_expansion": ["s12", "s14"], "series5_remote-management": ["s13", "s14"]}
-VF = ("[0:v]scale=1920:1080:flags=lanczos,unsharp=5:5:0.55:5:5:0,format=gbrp[a];[1:v]format=gbrap[t];[a][t]overlay=format=gbrp,noise=alls=2:allf=t,"
+VF = ("[0:v]scale=1920:1080:flags=lanczos,unsharp=5:5:0.55:5:5:0,format=gbrp[a];[1:v]format=gbrap[t];[a][t]overlay=format=gbrp,noise=alls=1:allf=t,"
       "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709[v]")
 
 def loudness(wav, target=-16.0, tp=-1.5):
@@ -19,7 +19,7 @@ def loudness(wav, target=-16.0, tp=-1.5):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--frames", required=True); ap.add_argument("--text", required=True); ap.add_argument("--lang", default="en"); ap.add_argument("--out", required=True)
-    ap.add_argument("--only", default=""); ap.add_argument("--crf", default="18"); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+    ap.add_argument("--only", default=""); ap.add_argument("--crf", default="21"); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     for name, shots in CUTS.items():
         if a.only and name not in a.only.split(","): continue
         with tempfile.TemporaryDirectory() as d:
