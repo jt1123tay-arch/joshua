@@ -35,12 +35,33 @@ total = len(files)
 plate = np.asarray(Image.open(os.path.join(args.frames, "plate.png")).convert("RGB")).astype(np.float32)
 H, W = plate.shape[:2]; k = W / 1080
 
-def edge(n, a, b, w):                         # 1 inside [a, b], feathered over w pixels
-    x = np.arange(n) + 0.5
-    return np.clip(np.minimum(x - a, b - x) / w, 0, 1)
-fe = 26 * k
-mask = (edge(H, CROP[1] * H + 2, CROP[3] * H - 2, fe)[:, None] * edge(W, CROP[0] * W + 2, CROP[2] * W - 2, fe)[None])[..., None]
-mask = mask * mask * (3 - 2 * mask)
+# The rendered region sits in the plate. Its soft shadow is a few grey levels deep at the region's edge,
+# so that difference is carried outwards and faded instead of being cut off. The model itself stays
+# 39 px or more inside the region.
+Y0, Y1, X0, X1 = round(CROP[1] * H) + 3, round(CROP[3] * H) - 3, round(CROP[0] * W) + 3, round(CROP[2] * W) - 3
+yy, xx = np.arange(H), np.arange(W)
+yc, xc = np.clip(yy, Y0, Y1 - 1), np.clip(xx, X0, X1 - 1)
+dist = np.hypot((yy - yc)[:, None], (xx - xc)[None])
+fade = np.clip(1 - dist / (95 * k), 0, 1)[..., None]; fade = fade * fade * (3 - 2 * fade)
+inner = np.minimum(np.minimum(yy - Y0, Y1 - 1 - yy)[:, None], np.minimum(xx - X0, X1 - 1 - xx)[None])
+mask = np.clip(inner / (16 * k), 0, 1)[..., None]
+STRIP, SIG = max(4, round(12 * k)), 14 * k
+ker = np.exp(-0.5 * (np.arange(-int(3 * SIG), int(3 * SIG) + 1) / SIG) ** 2); ker /= ker.sum()
+
+def merge(im):
+    d = im[Y0:Y1, X0:X1] - plate[Y0:Y1, X0:X1]; h, w = d.shape[:2]; n = len(ker) // 2
+    sm = lambda v: np.stack([np.convolve(np.pad(v[:, c], n, "edge"), ker, "valid") for c in range(3)], 1)
+    ring = np.zeros((h, w, 3), np.float32)
+    ring[:, 0], ring[:, -1] = sm(d[:, :STRIP].mean(1)), sm(d[:, -STRIP:].mean(1))
+    ring[0], ring[-1] = sm(d[:STRIP].mean(0)), sm(d[-STRIP:].mean(0))
+    iy, ix = np.broadcast_to((yc - Y0)[:, None], (H, W)).copy(), np.broadcast_to((xc - X0)[None], (H, W)).copy()
+    band = (inner >= 0) & (inner < 16 * k)            # inside the feather: use the nearest edge point
+    gaps = np.stack([iy, h - 1 - iy, ix, w - 1 - ix]); near = gaps.argmin(0)
+    iy[band & (near == 0)] = 0; iy[band & (near == 1)] = h - 1
+    ix[band & (near == 2)] = 0; ix[band & (near == 3)] = w - 1
+    return (plate + ring[iy, ix] * fade) * (1 - mask) + im * mask
+
+DITHER = np.random.default_rng(1).random((H, W, 1), np.float32)     # keeps the smooth backdrop free of banding
 
 def layer(draw_fn):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); draw_fn(ImageDraw.Draw(im))
@@ -63,14 +84,14 @@ def alpha(t, i):
 
 def frame(n):
     im = np.asarray(Image.open(files[n]).convert("RGB")).astype(np.float32)
-    im = plate * (1 - mask) + im * mask
+    im = merge(im)
     if not args.clean:
         im = im * (1 - title[1]) + title[0] * title[1]
         for i, (rgb, a) in enumerate(caps):
             v = alpha(n / total, i)
             if v > 0:
                 im = im * (1 - a * v) + rgb * a * v
-    return np.clip(im + 0.5, 0, 255).astype(np.uint8)
+    return np.clip(im + DITHER, 0, 255).astype(np.uint8)
 
 if args.still >= 0:
     Image.fromarray(frame(args.still)).save(args.out)
