@@ -71,7 +71,7 @@ SCENE  = f"{PY} -W ignore {WORK}/showcase.py --pace {PACE} --fps {FPS} --res {RE
 print(sh(f"{SCENE} --device cpu --out {TESTS} --track").strip().splitlines()[-1])
 track = json.load(open(f"{TESTS}/track.json")); TOTAL = track["frames"]
 FRONT, TOP = (round(sum(track["stops"][s]) / 2 * FPS) for s in ("front", "top"))
-log = sh(f"{SCENE} --device {DEVICE} --out {TESTS} --samples {SAMPLES} --still {FRONT},{FRONT + 1},{TOP},{TOP + 1}")
+log = sh(f"CUDA_VISIBLE_DEVICES=0 {SCENE} --device {DEVICE} --out {TESTS} --samples {SAMPLES} --still {FRONT},{FRONT + 1},{TOP},{TOP + 1}")
 print([l for l in log.splitlines() if l.startswith("Rendering on")][0])
 at = [os.path.getmtime(f"{TESTS}/still_{f:04d}.png") for f in (FRONT, FRONT + 1, TOP, TOP + 1)]
 each, n = (at[3] - at[0]) / 3, max(1, len(gpus)); hours = each * TOTAL / n / 3600
