@@ -22,3 +22,34 @@ ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 
 - 有 GPU 的機器可以把 `sc.cycles.device` 改成 `"GPU"`，並提高解析度和 samples。
 - 手是用手指骨架（每指三節、可設定彎曲角度）加手掌、大魚際等圓柱／橢球體組合，再以體素重建（voxel remesh）融合成一個網格，加上布料皺褶位移。手套材質：手背白色針織、掌面與指尖灰色 PU 塗層（依每個頂點朝向自動判斷）。放開插頭的動作是 shape key（拇指上抬、食指張開）。
 - 握法：拇指壓在插頭護套上方，護套靠在食指中節側面，其餘三指自然彎曲；手臂從右前方伸入，袖子為深藍工作服加羅紋袖口。調整姿勢改 `FING`（各指彎曲角度）和 `PSI, PHI, RHO`（手的偏航、俯仰、翻轉角）。
+
+---
+
+# ARK-1252 旋轉展示動畫
+
+`showcase.py`：ARK-1252 像 CPU 一樣坐在電路板中央，四個角落各有一個會動的應用場景，光點沿走線從主機流向場景。畫面旋轉 360°，12 秒無縫循環，轉到每個場景時會放慢並顯示字幕。
+
+| 檔案 | 內容 |
+| --- | --- |
+| `output/ark1252_showcase.mp4` | 正式版，1080×1080、24 fps，含標題和字幕 |
+| `output/ark1252_showcase_clean.mp4` | 沒有標題和字幕，方便自行上字 |
+| `output/ark1252_showcase_cover.png` | 封面圖 |
+
+## 執行
+
+```bash
+pip install bpy pillow numpy
+python showcase.py --out frames --plate --samples 64            # 背景，只需一次
+python showcase.py --out frames --frames 0-287 --samples 16     # 4 核 CPU 每格約 17 秒；中斷後重跑會接續
+python showcase_overlay.py --frames frames --out ark1252_showcase.mp4
+```
+
+其他參數：`--still 0,72,144,216`（只渲染指定畫格）、`--cam 方位角,仰角,距離,x,y,z,焦距`（固定鏡頭近看，單位為度和 mm）、`--res`、`--seconds`、`--blend file.blend`；`showcase_overlay.py --clean` 不加文字。文字使用 Inter 字型，沒有安裝時會改用 Pillow 內建字型。
+
+## 說明
+
+- 機身依 2026-06-12 版規格書的工程圖重建：60×141×173 mm、鰭片只在右側、頂部為 DC-in／COM×4／開關、背面為 DIN 軌夾。`scene.py`（插線動畫）仍是先前從照片估算的舊模型，兩者不同。
+- 為了畫面效果，機身相對場景放大（`ARK_S`），場景和電路板不是實際比例；電路板是示意，不是 ARK-1252 的主機板。
+- 場景：AI 視覺檢測、機器人工作站、智慧交通、AMR 物流。這是依接口和同系列機種挑的，規格書沒有列出 ARK-1252 的指定應用。
+- 字幕在 `showcase_overlay.py` 的 `TITLE`、`SUB`、`CAPS`，電路板上的場景名稱在 `showcase.py` 的 `LABELS`。規格數字來自規格書，該版標示為 Preliminary。
+- 旋轉節奏：`DWELL`（0 為等速，越大在場景前停得越久）；起始角度：`AZ0`。
