@@ -23,24 +23,24 @@ CELLS = [("markdown", """# ARK-1252 旋轉展示影片：Kaggle GPU 渲染
 2. **Internet** 打開（第一次需要先驗證手機號碼）
 
 **執行**
-- 想先看一眼：按 **Run All**，第 3 步會先顯示一張正面測試圖。
+- 想先看一眼：按 **Run All**，第 3 步會先顯示正面和頂部的測試圖，並估算要多久。
 - 想關掉瀏覽器讓它自己跑：按 **Save Version**，選 **Save & Run All (Commit)**，跑完後到該版本的 **Output** 下載。
 
 **完成後的檔案**：`ark1252_showcase.mp4`（正式版）、`ark1252_showcase_clean.mp4`（無文字）、`ark1252_showcase_cover.png`（封面）。
 """),
 ("code", """# 1. 設定
-SECONDS = 12        # 影片長度（秒）
-HOLD    = 3         # 正面停留幾秒
+PACE    = 1.0       # 每一站停留時間的倍數：1.0 約 70 秒，1.2 約 79 秒
 FPS     = 60
 SAMPLES = 64        # 越高越乾淨，也越慢
 RES     = "1080x1080"
+BUDGET  = 8         # 渲染最多用幾小時；測速後發現不夠時會自動降低 SAMPLES
 """),
 ("code", '''# 2. 解開程式和字型，安裝 Blender（約 1-2 分鐘）
 import base64, io, os, subprocess, sys, time, zipfile
 WORK = "/tmp/ark1252"
-FRAMES = f"{WORK}/frames_{SECONDS}s_{HOLD}s_{FPS}fps_{RES}_{SAMPLES}"     # 設定不同就分開放，不會混到舊畫面
+TESTS = f"{WORK}/test"
 OUT = "/kaggle/working" if os.path.isdir("/kaggle/working") else os.getcwd()
-os.makedirs(FRAMES, exist_ok=True)
+os.makedirs(TESTS, exist_ok=True)
 PACKED = """
 ''' + packed + '''
 """
@@ -64,33 +64,41 @@ print(sh(f"{PY} -c 'import bpy; print(\\"Blender\\", bpy.app.version_string)'").
 gpus = [g for g in sh("nvidia-smi --query-gpu=name,driver_version --format=csv,noheader", need=False).splitlines() if "," in g]
 print("GPU:", gpus or "沒有找到，請把 Accelerator 設成 GPU T4 x2")
 '''),
-("code", '''# 3. 測試圖：正面停留的畫面，同時確認 GPU 能用
+("code", '''# 3. 測試圖：正面和頂部停留的畫面，同時確認 GPU 能用並測速
+import json, shutil
 DEVICE = "gpu"      # 沒有可用的 GPU 時會直接停止，不會偷偷改用很慢的 CPU
-COMMON = f"--out {FRAMES} --seconds {SECONDS} --hold {HOLD} --fps {FPS} --res {RES}"
-SCENE  = f"{PY} -W ignore {WORK}/showcase.py {COMMON}"
-TOTAL, MIDDLE = round(SECONDS * FPS), round((1.6 + HOLD / 2) * FPS)
-t0 = time.time()
-log = sh(f"{SCENE} --device {DEVICE} --samples {SAMPLES} --still {MIDDLE}")
-print([l for l in log.splitlines() if l.startswith("Rendering on")][0], f"| {time.time() - t0:.0f} 秒（含載入場景）")
+SCENE  = f"{PY} -W ignore {WORK}/showcase.py --pace {PACE} --fps {FPS} --res {RES}"
+print(sh(f"{SCENE} --device cpu --out {TESTS} --track").strip().splitlines()[-1])
+track = json.load(open(f"{TESTS}/track.json")); TOTAL = track["frames"]
+FRONT, TOP = (round(sum(track["stops"][s]) / 2 * FPS) for s in ("front", "top"))
+log = sh(f"{SCENE} --device {DEVICE} --out {TESTS} --samples {SAMPLES} --still {FRONT},{FRONT + 1},{TOP},{TOP + 1}")
+print([l for l in log.splitlines() if l.startswith("Rendering on")][0])
+at = [os.path.getmtime(f"{TESTS}/still_{f:04d}.png") for f in (FRONT, FRONT + 1, TOP, TOP + 1)]
+each, n = (at[3] - at[0]) / 3, max(1, len(gpus)); hours = each * TOTAL / n / 3600
+print(f"每張 {each:.1f} 秒，{TOTAL} 張用 {n} 個程序約 {hours:.1f} 小時")
+if hours > BUDGET:
+    SAMPLES = min(SAMPLES, max(16, int(SAMPLES * BUDGET / hours))); print("超過時間上限，SAMPLES 改為", SAMPLES)
+FRAMES = f"{WORK}/frames_{PACE}_{FPS}fps_{RES}_{SAMPLES}"                 # 設定不同就分開放，不會混到舊畫面
+os.makedirs(FRAMES, exist_ok=True); shutil.copy(f"{TESTS}/track.json", FRAMES)
 from IPython.display import Image, Video, display
-display(Image(f"{FRAMES}/still_{MIDDLE:04d}.png", width=540))
+for f in (FRONT, TOP):
+    display(Image(f"{TESTS}/still_{f:04d}.png", width=540))
 '''),
 ("code", '''# 4. 渲染全部畫面：每張 GPU 跑一個程序，中斷後重跑這格會接續
 import glob
-sh(f"{SCENE} --device cpu --track")
 def done():
     return len(glob.glob(f"{FRAMES}/f_*[0-9].png"))
-n = max(1, len(gpus)); start, t0 = done(), time.time()
+start, t0 = done(), time.time()
 for attempt in range(3):
     if done() >= TOTAL:
         break
     procs = []
     for i in range(n):
         env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(i)) if gpus else dict(os.environ)
-        procs.append(subprocess.Popen(f"{SCENE} --device {DEVICE} --samples {SAMPLES} --frames {i}-{TOTAL - 1} --step {n} > {WORK}/render_{i}.log 2>&1",
+        procs.append(subprocess.Popen(f"{SCENE} --device {DEVICE} --out {FRAMES} --samples {SAMPLES} --frames all --first {i} --step {n} > {WORK}/render_{i}.log 2>&1",
                                       shell=True, env=env))
     while any(p.poll() is None for p in procs):
-        time.sleep(20); k = done(); left = (time.time() - t0) / max(1, k - start) * (TOTAL - k) / 60
+        time.sleep(60); k = done(); left = (time.time() - t0) / max(1, k - start) * (TOTAL - k) / 60
         print(f"{k}/{TOTAL} 張" + (f"，約剩 {left:.0f} 分鐘" if k > start else ""), flush=True)
 if done() < TOTAL:
     print(sh(f"tail -n 15 {WORK}/render_*.log")); raise RuntimeError(f"只完成 {done()}/{TOTAL} 張，請看上面的訊息")
@@ -100,7 +108,7 @@ print(f"渲染完成，用了 {(time.time() - t0) / 60:.0f} 分鐘")
 ADD = f"{PY} {WORK}/showcase_overlay.py --frames {FRAMES}"
 print(sh(f"{ADD} --out {OUT}/ark1252_showcase.mp4").strip())
 print(sh(f"{ADD} --out {OUT}/ark1252_showcase_clean.mp4 --clean").strip())
-sh(f"{ADD} --out {OUT}/ark1252_showcase_cover.png --still {MIDDLE}")
+sh(f"{ADD} --out {OUT}/ark1252_showcase_cover.png --still {FRONT}")
 display(Image(f"{OUT}/ark1252_showcase_cover.png", width=540))
 display(Video(f"{OUT}/ark1252_showcase.mp4", embed=os.path.getsize(f"{OUT}/ark1252_showcase.mp4") < 30e6, width=540))
 ''')]

@@ -27,7 +27,21 @@ ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 
 
 # ARK-1252 旋轉展示動畫
 
-`showcase.py`：ARK-1252 像 CPU 一樣坐在電路板中央，四個角落各有一個會動的應用場景，光點沿走線從主機流向場景。畫面旋轉 360°，12 秒無縫循環，60 fps。轉到正面時會完全轉正、鏡頭推近並停留 3 秒，同時標出 8× USB、3× LAN、1× DIO、3× displays；其他角度再標出 4× COM、12–28 V、DIN rail、Fanless。右上角固定顯示 Up to 41 TOPS。影片文字全部是英文。
+`showcase.py`：ARK-1252 像 CPU 一樣坐在電路板中央，四個角落各有一個會動的應用場景，光點沿走線從主機流向場景。畫面旋轉一圈，約 70 秒無縫循環，60 fps。沿路有 9 站，每一站都會停下來，畫面靜止時才講解：
+
+| 站 | 停留 | 內容 |
+| --- | --- | --- |
+| 全景 | 3 秒 | 標題與 Up to 41 TOPS（全程顯示） |
+| 正面 | 12 秒 | 依序標出 8× USB、3× LAN、3× displays、1× DIO |
+| Robot cell | 4.5 秒 | 機器人工作站 |
+| Smart traffic | 4.5 秒 | 智慧交通 |
+| 背面 | 4.5 秒 | DIN rail |
+| AMR logistics | 4.5 秒 | AMR 物流 |
+| 側面 | 4 秒 | Fanless |
+| 頂部 | 7.5 秒 | 4× COM、12–28 V |
+| AI inspection | 4.5 秒 | AI 視覺檢測 |
+
+影片文字全部是英文。
 
 | 檔案 | 內容 |
 | --- | --- |
@@ -42,23 +56,23 @@ ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 
 2. 右側 Settings：Accelerator 選 GPU T4 x2，Internet 打開（要先驗證手機號碼）。
 3. 按 Save Version → Save & Run All，跑完後到該版本的 Output 下載影片。
 
-片長、正面停留秒數、fps、畫質都在筆記本第 1 格。筆記本在每張 GPU 上各跑一個程序，沒有可用的 GPU 時會直接停止。它固定使用 Blender 5.1.2（NVIDIA 驅動 535 以上即可；5.3 需要 580 以上）。改過 `showcase.py`、`showcase_overlay.py` 或字型後，執行 `python make_notebook.py` 重新產生筆記本。
+停留時間倍數、fps、畫質和時間上限都在筆記本第 1 格。筆記本會先測速，估計會超過時間上限（預設 8 小時）時自動降低取樣數，然後在每張 GPU 上各跑一個程序；沒有可用的 GPU 時會直接停止。它固定使用 Blender 5.1.2（NVIDIA 驅動 535 以上即可；5.3 需要 580 以上）。改過 `showcase.py`、`showcase_overlay.py` 或字型後，執行 `python make_notebook.py` 重新產生筆記本。
 
 ## 在自己的電腦上執行
 
 ```bash
 pip install bpy pillow numpy
-python showcase.py --out frames --frames 0-719 --samples 64     # 有 GPU 會自動使用；中斷後重跑會接續
-python showcase.py --out frames --track                         # 接口位置和時間軸，幾秒鐘
+python showcase.py --out frames --track                         # 接口位置和時間軸，約 1 分鐘，並印出總長和每一站的時間
+python showcase.py --out frames --frames all --samples 64       # 有 GPU 會自動使用；中斷後重跑會接續
 python showcase_overlay.py --frames frames --out ark1252_showcase.mp4
 ```
 
-其他參數：`--seconds`、`--hold`（正面停留秒數）、`--fps`、`--device auto|gpu|optix|cuda|cpu`、`--still 0,186`（只渲染指定畫格）、`--cam 方位角,仰角,距離,x,y,z,焦距`（固定鏡頭近看，單位為度和 mm）、`--res`、`--blend file.blend`；`showcase_overlay.py --clean` 不加文字。文字使用 `fonts/` 裡的 Inter 字型，只保留英文字母、數字和常用符號。
+其他參數：`--pace`（所有停留時間的倍數）、`--fps`、`--step 4`（每 4 格算一張，做預覽用）、`--device auto|gpu|optix|cuda|cpu`、`--still 0,900`（只渲染指定畫格）、`--cam 方位角,仰角,距離,x,y,z,焦距`（固定鏡頭近看，單位為度和 mm）、`--res`、`--blend file.blend`；`showcase_overlay.py --clean` 不加文字。文字使用 `fonts/` 裡的 Inter 字型，只保留英文字母、數字和常用符號。
 
 ## 說明
 
 - 機身依 2026-06-12 版規格書的工程圖重建：60×141×173 mm、鰭片只在右側、頂部為 DC-in／COM×4／開關、背面為 DIN 軌夾。`scene.py`（插線動畫）仍是先前從照片估算的舊模型，兩者不同。
 - 為了畫面效果，機身相對場景放大（`ARK_S`），場景和電路板不是實際比例；電路板是示意，不是 ARK-1252 的主機板。
 - 場景：AI 視覺檢測、機器人工作站、智慧交通、AMR 物流。這是依接口和同系列機種挑的，規格書沒有列出 ARK-1252 的指定應用。
-- 文字在 `showcase_overlay.py` 的 `TITLE`、`SUB`、`HERO`、`CAPS`（場景字幕）和 `CALLOUTS`（接口標註的時間、位置、數量、說明），改文字不必重新渲染；接口位置來自 `showcase.py` 的 `PORTS`。電路板上的場景名稱在 `showcase.py` 的 `LABELS`。規格數字來自規格書，該版標示為 Preliminary。
-- 旋轉節奏：`RAMP`（減速和加速的秒數）、`PUSH`（鏡頭推近的秒數）、`NEAR`（停留時鏡頭離正面的距離，mm）。
+- 文字在 `showcase_overlay.py` 的 `TITLE`、`SUB`、`HERO` 和 `CALLOUTS`（接口與場景標註的站名、時間、位置、數量、說明），改文字不必重新渲染；接口位置來自 `showcase.py` 的 `PORTS`。電路板上的場景名稱在 `showcase.py` 的 `LABELS`。規格數字來自規格書，該版標示為 Preliminary。
+- 路線在 `showcase.py` 的 `TOUR`：每一站的停留秒數、角度、鏡頭仰角、距離和對準的點，總長由它算出來。站與站之間最快每秒轉 46 度。改了站名要同步改 `CALLOUTS`。

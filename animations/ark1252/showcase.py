@@ -3,12 +3,12 @@ ARK-1252 rotating showcase (Blender / bpy, Cycles).
 
 The ARK-1252 sits like a CPU in the middle of a circuit board. Four animated
 application scenes stand on "chips" at the corners, linked to it by light pulses
-running along the traces. The view turns 360 degrees and loops seamlessly; on the way it stops
-square to the front panel and moves in close, so the ports can be read.
+running along the traces. The view goes round once and loops seamlessly. On the way it stops and
+moves in at every set of ports and at every scene (see TOUR).
 
-    python showcase.py --out DIR --still 0,186 --samples 32
-    python showcase.py --out DIR --frames 0-719 --samples 64   # every frame; skips those already there
-    python showcase.py --out DIR --track                       # port positions and timing for the overlay
+    python showcase.py --out DIR --track                       # timing and port positions for the overlay
+    python showcase.py --out DIR --still 0,900 --samples 32
+    python showcase.py --out DIR --frames all --samples 64     # every frame; skips those already there
     python showcase_overlay.py --frames DIR --out ark1252_showcase.mp4
 
 A GPU is used when there is one (--device). ark1252_kaggle.ipynb runs all of this on Kaggle.
@@ -24,13 +24,13 @@ from mathutils import Vector, Matrix
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
-ap.add_argument("--frames", default="")
+ap.add_argument("--frames", default="", help="A-B or all")
 ap.add_argument("--step", type=int, default=1)
+ap.add_argument("--first", type=int, default=0, help="with --step: skip this many frames first, to share the work")
 ap.add_argument("--still", default="", help="comma separated frame numbers")
 ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--res", default="1080x1080")
-ap.add_argument("--seconds", type=float, default=12.0, help="length of the loop")
-ap.add_argument("--hold", type=float, default=3.0, help="seconds the view stands still in front of the ports")
+ap.add_argument("--pace", type=float, default=1.0, help="stretch or shorten every stop, e.g. 1.2 = 20%% longer")
 ap.add_argument("--fps", type=int, default=60)
 ap.add_argument("--device", default="auto", choices=("auto", "gpu", "optix", "cuda", "cpu"),
                 help="auto: GPU if one works, else CPU; gpu: stop if none works")
@@ -40,7 +40,28 @@ ap.add_argument("--cam", default="", help="debug: azimuth,elevation,distance,tx,
 args = ap.parse_args()
 
 FPS = args.fps
-N = int(round(args.seconds * FPS))        # frames in one loop: 0 .. N-1
+# The stops, in order. Name, seconds standing still, degrees turned past the front view, camera elevation,
+# distance (mm), and the point looked at, in mm: towards the viewer, to the viewer's right, up.
+TOUR = [("wide",       3.0, -35, 32, 1500, (0, 0, 64)),
+        ("front",     12.0,   0, 14,  870, (82, 0, 111)),
+        ("robot",      4.5,  45, 26, 1080, (110, 0, 123)),
+        ("traffic",    4.5, 135, 26, 1080, (110, 0, 123)),
+        ("rear",       4.5, 180, 16,  900, (82, 0, 111)),
+        ("amr",        4.5, 225, 26, 1080, (110, 0, 123)),
+        ("fins",       4.0, 258, 16, 1000, (40, 0, 105)),
+        ("top",        7.5, 270, 56,  680, (0, 0, 236)),
+        ("inspection", 4.5, 315, 26, 1080, (110, 0, 123))]
+def build_tour():
+    """[(arrive, leave, next arrival, stop, next stop)] in seconds, and the total length"""
+    out, t = [], 0.0
+    for i, a in enumerate(TOUR):
+        b = TOUR[(i + 1) % len(TOUR)]; turned = (b[2] - a[2]) % 360
+        go = t + a[1] * args.pace; nxt = go + max(2.1, 1.875 * turned / 46)      # never faster than 46 degrees/s
+        out.append((t, go, nxt, a, b)); t = nxt
+    return out, t
+LEGS, TOTAL = build_tour()
+N = int(round(TOTAL * FPS))               # frames in one loop: 0 .. N-1
+CYCLES = max(1, round(TOTAL / 12))        # the scenes were timed for a 12 s loop, so they run this many times
 S = 0.01                                  # mm -> Blender units
 TAU = 2 * math.pi
 random.seed(12)
@@ -958,20 +979,6 @@ animate(ak, "default_value")
 bg = mat("backdrop", (0.62, 0.70, 0.80), rough=0.55, spec=0.3); M["bg"] = bg
 Geo().box((0, 0, -TH - 12.5), (60000, 60000, 1), "bg").build("floor")
 rig = empty("rig"); animate(rig, "rotation_euler")
-# The turn, as angles from the front view: steady speed, except for a stop of --hold seconds square
-# to the front. Speed eases in and out over RAMP seconds, and the camera moves in and out with it.
-MID, RAMP, PUSH = 1.6 + args.hold / 2, 1.3, 1.5        # middle of the stop, easing times (s)
-def eased(d):
-    """distance covered d seconds after the stop, at unit cruising speed (integral of smooth())"""
-    x = min(d / RAMP, 1.0); return RAMP * (x ** 6 - 3 * x ** 5 + 2.5 * x ** 4) + max(0.0, d - RAMP)
-SPEED = 180.0 / eased((args.seconds - args.hold) / 2)  # degrees per second
-def view(t):
-    """(degrees turned past the front view, how far the camera has moved in 0..1); t in [0, 1)"""
-    s = t * args.seconds - MID; lap = 360.0 if s > args.seconds / 2 else 0.0
-    s -= args.seconds if lap else 0.0
-    d = max(0.0, abs(s) - args.hold / 2)
-    return math.copysign(SPEED * eased(d), s) + lap, 1 - smooth(d / PUSH)
-
 cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(cam); sc.camera = cam
 cam.parent = rig; cd.lens = 85; cd.clip_end = 600
 def aim(ob, az, el, dist, tgt):
@@ -981,13 +988,17 @@ def aim(ob, az, el, dist, tgt):
     ob.location = p * S; ob.rotation_euler = (tgt - p).to_track_quat("-Z", "Y").to_euler()
 cd.dof.use_dof = True; cd.dof.aperture_fstop = 2.0
 animate(cam, "location", "rotation_euler"); animate(cd.dof, "focus_distance")
-NEAR = 870.0                                           # distance from the front panel during the stop (mm)
-def turn(t):
-    a_, w_ = view(t); rig.rotation_euler = (0, 0, math.radians(-90 - a_))
-    dist = 1500 * (NEAR / 1500) ** w_                  # even zoom speed
-    aim(cam, 0, lerp(32, 14, w_), dist, (lerp(0, 82, w_), 0, lerp(64, 111, w_)))
-    cd.dof.focus_distance = lerp(1400, NEAR, w_) * S
-ANIM.append(turn)
+def view(f):
+    """camera for frame f: degrees turned, elevation, distance, target x, y, z"""
+    lap, s = divmod(f / N, 1.0); s *= TOTAL
+    t0, go, nxt, a, b = next(l for l in LEGS if s < l[2] or l is LEGS[-1])
+    u = smooth((s - go) / (nxt - go)); w_ = math.sin(math.pi * u) ** 2
+    end = a[2] + (b[2] - a[2]) % 360
+    dist = a[4] * (b[4] / a[4]) ** u * (1 + 0.16 * w_)     # even zoom speed, easing back a little between stops
+    return (360 * lap + lerp(a[2], end, u), lerp(a[3], b[3], u), dist, *(lerp(p, q, u) for p, q in zip(a[5], b[5])))
+def camera(f):
+    a_, el, dist, *tgt = view(f); rig.rotation_euler = (0, 0, math.radians(-90 - a_))
+    aim(cam, 0, el, dist, tgt); cd.dof.focus_distance = min(dist, 1400) * S
 
 def area(name, az, el, dist, w, h, power, color=(1, 1, 1), tgt=(0, 0, 60)):
     ld = bpy.data.lights.new(name, "AREA"); ld.shape = "RECTANGLE"; ld.size = w * S; ld.size_y = h * S
@@ -1006,16 +1017,13 @@ want = sorted({int(f) for f in args.still.split(",")}) if args.still else list(r
 want = sorted({f + d for f in want for d in (-1, 0, 1)}) if args.still else want
 if not args.still:                                     # start one frame early so angles stay continuous
     for fn in ANIM:
-        fn(((-2) % N) / N)
-prev_rig = None
+        fn((-2 / N * CYCLES) % 1.0)
 for f in want:
+    camera(f); t = f / N * CYCLES
     for fn in ANIM:
-        fn((f % N) / N)
-    z = rig.rotation_euler.z                           # the rig keeps turning past the loop point
-    rig.rotation_euler.z = z - TAU * (f // N)
-    for ob, y, o in amrs:                              # same for the AMRs' full turn
-        if (f / N + o + 0.08) // 1 != 0:
-            ob.rotation_euler.z += TAU * ((f / N + o + 0.08) // 1)
+        fn(t % 1.0)
+    for ob, y, o in amrs:                              # the AMRs keep turning the same way
+        ob.rotation_euler.z += TAU * ((t + o + 0.08) // 1)
     for ob, p in KEYS:
         ob.keyframe_insert(p, frame=f)
 
@@ -1056,8 +1064,8 @@ if args.track:                                         # timing, and corners of 
         din=[[(x, 143.6, z) for x, z in ((21, 67.7), (-21, 67.7), (-21, 116.3), (21, 116.3))]],
         fins=[[(30, y, z) for y, z in ((18, 1), (129, 1), (129, 172), (18, 172))]])
     track = {k: [] for k in PORTS}
-    track.update(fps=FPS, seconds=args.seconds, hold=[MID - args.hold / 2, MID + args.hold / 2],
-                 view=[[round(q, 4) for q in view(f / N)] for f in range(N)])
+    track.update(fps=FPS, frames=N, stops={l[3][0]: [round(l[0], 4), round(l[1], 4)] for l in LEGS})
+    print(f"{TOTAL:.1f} s, {N} frames, stops: " + ", ".join(f"{l[3][0]} {l[0]:.1f}-{l[1]:.1f}" for l in LEGS))
     for f in range(N):
         sc.frame_set(f); X = ark.matrix_world
         for k, quads in PORTS.items():
@@ -1099,8 +1107,8 @@ if args.still:
     for f in (int(q) for q in args.still.split(",")):
         sc.frame_set(f); r.filepath = f"{args.out}/still_{f:04d}.png"; bpy.ops.render.render(write_still=True)
 elif args.frames:
-    a_, b_ = (int(q) for q in args.frames.split("-"))
-    for f in range(a_, b_ + 1, args.step):
+    a_, b_ = (0, N - 1) if args.frames == "all" else (int(q) for q in args.frames.split("-"))
+    for f in range(a_ + args.first, b_ + 1, args.step):
         p = f"{args.out}/f_{f:04d}.png"
         if os.path.exists(p):                          # resume an interrupted render
             continue
