@@ -42,15 +42,15 @@ args = ap.parse_args()
 FPS = args.fps
 # The stops, in order. Name, seconds standing still, degrees turned past the front view, camera elevation,
 # distance (mm), and the point looked at, in mm: towards the viewer, to the viewer's right, up.
-TOUR = [("wide",       3.0, -35, 32, 1500, (0, 0, 64)),
-        ("front",     12.0,   0, 14,  870, (82, 0, 111)),
-        ("robot",      4.5,  45, 26, 1080, (110, 0, 123)),
-        ("traffic",    4.5, 135, 26, 1080, (110, 0, 123)),
-        ("rear",       4.5, 180, 16,  900, (82, 0, 111)),
-        ("amr",        4.5, 225, 26, 1080, (110, 0, 123)),
-        ("fins",       4.0, 258, 16, 1000, (40, 0, 105)),
-        ("top",        7.5, 270, 56,  680, (0, 0, 236)),
-        ("inspection", 4.5, 315, 26, 1080, (110, 0, 123))]
+TOUR = [("wide",       2.0, -35, 32, 1500, (0, 0, 64)),
+        ("front",      6.0,   0, 14,  870, (82, 0, 111)),
+        ("robot",      1.5,  45, 26, 1080, (110, 0, 123)),
+        ("traffic",    1.5, 135, 26, 1080, (110, 0, 123)),
+        ("rear",       2.0, 180, 16,  900, (82, 0, 111)),
+        ("amr",        1.5, 225, 26, 1080, (110, 0, 123)),
+        ("fins",       2.0, 258, 16, 1000, (40, 0, 105)),
+        ("top",        2.0, 270, 56,  680, (0, 0, 236)),
+        ("inspection", 1.5, 315, 26, 1080, (110, 0, 123))]
 def build_tour():
     """[(arrive, leave, next arrival, stop, next stop)] in seconds, and the total length"""
     out, t = [], 0.0

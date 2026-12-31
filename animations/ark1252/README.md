@@ -27,19 +27,19 @@ ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 
 
 # ARK-1252 旋轉展示動畫
 
-`showcase.py`：ARK-1252 像 CPU 一樣坐在電路板中央，四個角落各有一個會動的應用場景，光點沿走線從主機流向場景。畫面旋轉一圈，約 70 秒無縫循環，60 fps。沿路有 9 站，每一站都會停下來，畫面靜止時才講解：
+`showcase.py`：ARK-1252 像 CPU 一樣坐在電路板中央，四個角落各有一個會動的應用場景，光點沿走線從主機流向場景。畫面旋轉一圈，約 40 秒無縫循環，60 fps。沿路有 9 站，每一站都會停下來，畫面靜止時才講解：
 
 | 站 | 停留 | 內容 |
 | --- | --- | --- |
-| 全景 | 3 秒 | 標題與 Up to 41 TOPS（全程顯示） |
-| 正面 | 12 秒 | 依序標出 8× USB、3× LAN、3× displays、1× DIO |
-| Robot cell | 4.5 秒 | 機器人工作站 |
-| Smart traffic | 4.5 秒 | 智慧交通 |
-| 背面 | 4.5 秒 | DIN rail |
-| AMR logistics | 4.5 秒 | AMR 物流 |
-| 側面 | 4 秒 | Fanless |
-| 頂部 | 7.5 秒 | 4× COM、12–28 V |
-| AI inspection | 4.5 秒 | AI 視覺檢測 |
+| 全景 | 2 秒 | 標題與 Up to 41 TOPS（全程顯示） |
+| 正面 | 6 秒 | 依序標出 8× USB、3× LAN、3× displays、1× DIO |
+| Robot cell | 1.5 秒 | 機器人工作站 |
+| Smart traffic | 1.5 秒 | 智慧交通 |
+| 背面 | 2 秒 | DIN rail |
+| AMR logistics | 1.5 秒 | AMR 物流 |
+| 側面 | 2 秒 | Fanless |
+| 頂部 | 2 秒 | 4× COM、12–28 V |
+| AI inspection | 1.5 秒 | AI 視覺檢測 |
 
 影片文字全部是英文。
 

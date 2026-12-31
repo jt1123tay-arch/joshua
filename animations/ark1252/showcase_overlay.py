@@ -27,18 +27,18 @@ HERO = ("Up to", "41", "TOPS", "AI performance (INT8)")     # top right
 # side of the screen, baseline y, ports in track.json, port and edge the line points at (0 bottom, 1 right,
 # 2 top, 3 left for upright ports), count or None, label, detail lines. Without ports there is no line.
 CALLOUTS = [
-    ("front", -0.3, 0.3, "R", 268, "usb", 1, 1, 8, "USB", ["7\u00d7 Type-A, 1\u00d7 Type-C"]),
-    ("front", 2.6, 0.3, "L", 384, "lan", 0, 3, 3, "LAN", ["2\u00d7 2.5GbE, 1\u00d7 GbE"]),
-    ("front", 5.2, 0.3, "R", 384, "display", 0, 1, 3, "displays", ["HDMI, DP and USB-C"]),
-    ("front", 7.6, 0.3, "L", 268, "dio", 0, 3, 1, "DIO", ["8-bit programmable"]),
-    ("robot", -0.4, 0.3, "L", 268, None, 0, 0, None, "Robot cell", ["Optional CANbus", "and iDoor expansion"]),
-    ("traffic", -0.4, 0.3, "R", 268, None, 0, 0, None, "Smart traffic", ["Rated for \u221220 to 60 \u00b0C,", "with an M.2 slot for 5G"]),
-    ("rear", -0.3, 0.3, "R", 268, "din", 0, 1, None, "DIN rail", ["Bracket included"]),
-    ("amr", -0.4, 0.3, "R", 268, None, 0, 0, None, "AMR logistics", ["M.2 slots for 5G, Wi-Fi", "and NVMe storage"]),
-    ("fins", -0.3, 0.3, "L", 268, "fins", 0, 3, None, "Fanless", ["Aluminum housing"]),
-    ("top", -0.3, 0.3, "L", 268, "com", 0, 0, 4, "COM", ["2\u00d7 RS-232/422/485", "2\u00d7 RS-422/485"]),
-    ("top", 3.4, 0.3, "R", 268, "dc", 0, 2, None, "12\u201328 V", ["Wide-range DC input"]),
-    ("inspection", -0.4, 0.3, "L", 268, None, 0, 0, None, "AI inspection", ["Optional PoE on LAN1", "and LAN2 for cameras"]),
+    ("front", -0.5, 0.3, "R", 268, "usb", 1, 1, 8, "USB", ["7\u00d7 Type-A, 1\u00d7 Type-C"]),
+    ("front", 1.2, 0.3, "L", 384, "lan", 0, 3, 3, "LAN", ["2\u00d7 2.5GbE, 1\u00d7 GbE"]),
+    ("front", 2.6, 0.3, "R", 384, "display", 0, 1, 3, "displays", ["HDMI, DP and USB-C"]),
+    ("front", 3.9, 0.3, "L", 268, "dio", 0, 3, 1, "DIO", ["8-bit programmable"]),
+    ("robot", -0.7, 0.5, "L", 268, None, 0, 0, None, "Robot cell", ["Optional CANbus", "and iDoor expansion"]),
+    ("traffic", -0.7, 0.5, "R", 268, None, 0, 0, None, "Smart traffic", ["Rated for \u221220 to 60 \u00b0C,", "with an M.2 slot for 5G"]),
+    ("rear", -0.5, 0.4, "R", 268, "din", 0, 1, None, "DIN rail", ["Bracket included"]),
+    ("amr", -0.7, 0.5, "R", 268, None, 0, 0, None, "AMR logistics", ["M.2 slots for 5G, Wi-Fi", "and NVMe storage"]),
+    ("fins", -0.5, 0.4, "L", 268, "fins", 0, 3, None, "Fanless", ["Aluminum housing"]),
+    ("top", -0.5, 0.4, "L", 268, "com", 0, 0, 4, "COM", ["2\u00d7 RS-232/422/485", "2\u00d7 RS-422/485"]),
+    ("top", 0.1, 0.4, "R", 268, "dc", 0, 2, None, "12\u201328 V", ["Wide-range DC input"]),
+    ("inspection", -0.7, 0.5, "L", 268, None, 0, 0, None, "AI inspection", ["Optional PoE on LAN1", "and LAN2 for cameras"]),
 ]
 
 FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
