@@ -33,6 +33,7 @@ PACE    = 1.0       # 每一站停留時間的倍數：1.0 約 70 秒，1.2 約 
 FPS     = 60
 SAMPLES = 64        # 越高越乾淨，也越慢
 RES     = "1080x1080"
+PART, PARTS = 1, 1  # 分段渲染：第幾段、共幾段。例如兩份筆記本分別設 1, 2 和 2, 2 同時跑，再把影片接起來
 BUDGET  = 8         # 渲染最多用幾小時；測速後發現不夠時會自動降低 SAMPLES
 """),
 ("code", '''# 2. 解開程式和字型，安裝 Blender（約 1-2 分鐘）
@@ -70,15 +71,16 @@ DEVICE = "gpu"      # 沒有可用的 GPU 時會直接停止，不會偷偷改�
 SCENE  = f"{PY} -W ignore {WORK}/showcase.py --pace {PACE} --fps {FPS} --res {RES}"
 print(sh(f"{SCENE} --device cpu --out {TESTS} --track").strip().splitlines()[-1])
 track = json.load(open(f"{TESTS}/track.json")); TOTAL = track["frames"]
+A, B = TOTAL * (PART - 1) // PARTS, TOTAL * PART // PARTS - 1; COUNT = B - A + 1       # 這份筆記本負責的畫格
 FRONT, TOP = (round(sum(track["stops"][s]) / 2 * FPS) for s in ("front", "top"))
 log = sh(f"CUDA_VISIBLE_DEVICES=0 {SCENE} --device {DEVICE} --out {TESTS} --samples {SAMPLES} --still {FRONT},{FRONT + 1},{TOP},{TOP + 1}")
 print([l for l in log.splitlines() if l.startswith("Rendering on")][0])
 at = [os.path.getmtime(f"{TESTS}/still_{f:04d}.png") for f in (FRONT, FRONT + 1, TOP, TOP + 1)]
-each, n = (at[3] - at[0]) / 3, max(1, len(gpus)); hours = each * TOTAL / n / 3600
-print(f"每張 {each:.1f} 秒，{TOTAL} 張用 {n} 個程序約 {hours:.1f} 小時")
+each, n = (at[3] - at[0]) / 3, max(1, len(gpus)); hours = each * COUNT / n / 3600
+print(f"每張 {each:.1f} 秒，{COUNT} 張用 {n} 個程序約 {hours:.1f} 小時")
 if hours > BUDGET:
     SAMPLES = min(SAMPLES, max(16, int(SAMPLES * BUDGET / hours))); print("超過時間上限，SAMPLES 改為", SAMPLES)
-FRAMES = f"{WORK}/frames_{PACE}_{FPS}fps_{RES}_{SAMPLES}"                 # 設定不同就分開放，不會混到舊畫面
+FRAMES = f"{WORK}/frames_{PACE}_{FPS}fps_{RES}_{SAMPLES}_{PART}of{PARTS}"     # 設定不同就分開放，不會混到舊畫面
 os.makedirs(FRAMES, exist_ok=True); shutil.copy(f"{TESTS}/track.json", FRAMES)
 from IPython.display import Image, Video, display
 for f in (FRONT, TOP):
@@ -90,27 +92,29 @@ def done():
     return len(glob.glob(f"{FRAMES}/f_*[0-9].png"))
 start, t0 = done(), time.time()
 for attempt in range(3):
-    if done() >= TOTAL:
+    if done() >= COUNT:
         break
     procs = []
     for i in range(n):
         env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(i)) if gpus else dict(os.environ)
-        procs.append(subprocess.Popen(f"{SCENE} --device {DEVICE} --out {FRAMES} --samples {SAMPLES} --frames all --first {i} --step {n} > {WORK}/render_{i}.log 2>&1",
+        procs.append(subprocess.Popen(f"{SCENE} --device {DEVICE} --out {FRAMES} --samples {SAMPLES} --frames {A}-{B} --first {i} --step {n} > {WORK}/render_{i}.log 2>&1",
                                       shell=True, env=env))
     while any(p.poll() is None for p in procs):
-        time.sleep(60); k = done(); left = (time.time() - t0) / max(1, k - start) * (TOTAL - k) / 60
-        print(f"{k}/{TOTAL} 張" + (f"，約剩 {left:.0f} 分鐘" if k > start else ""), flush=True)
-if done() < TOTAL:
-    print(sh(f"tail -n 15 {WORK}/render_*.log")); raise RuntimeError(f"只完成 {done()}/{TOTAL} 張，請看上面的訊息")
+        time.sleep(60); k = done(); left = (time.time() - t0) / max(1, k - start) * (COUNT - k) / 60
+        print(f"{k}/{COUNT} 張" + (f"，約剩 {left:.0f} 分鐘" if k > start else ""), flush=True)
+if done() < COUNT:
+    print(sh(f"tail -n 15 {WORK}/render_*.log")); raise RuntimeError(f"只完成 {done()}/{COUNT} 張，請看上面的訊息")
 print(f"渲染完成，用了 {(time.time() - t0) / 60:.0f} 分鐘")
 '''),
 ("code", '''# 5. 疊上文字和接口標註，輸出影片
-ADD = f"{PY} {WORK}/showcase_overlay.py --frames {FRAMES}"
-print(sh(f"{ADD} --out {OUT}/ark1252_showcase.mp4").strip())
-print(sh(f"{ADD} --out {OUT}/ark1252_showcase_clean.mp4 --clean").strip())
-sh(f"{ADD} --out {OUT}/ark1252_showcase_cover.png --still {FRONT}")
-display(Image(f"{OUT}/ark1252_showcase_cover.png", width=540))
-display(Video(f"{OUT}/ark1252_showcase.mp4", embed=os.path.getsize(f"{OUT}/ark1252_showcase.mp4") < 30e6, width=540))
+ADD = f"{PY} {WORK}/showcase_overlay.py --frames {FRAMES} --span {A}-{B}"
+NAME = f"{OUT}/ark1252_showcase" + (f"_part{PART}" if PARTS > 1 else "")
+print(sh(f"{ADD} --out {NAME}.mp4").strip())
+print(sh(f"{ADD} --out {NAME}_clean.mp4 --clean").strip())
+if A <= FRONT <= B:
+    sh(f"{ADD} --out {OUT}/ark1252_showcase_cover.png --still {FRONT}")
+    display(Image(f"{OUT}/ark1252_showcase_cover.png", width=540))
+display(Video(f"{NAME}.mp4", embed=os.path.getsize(f"{NAME}.mp4") < 30e6, width=540))
 ''')]
 
 def cell(i, kind, src):

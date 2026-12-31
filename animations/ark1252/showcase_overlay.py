@@ -16,6 +16,7 @@ ap.add_argument("--out", required=True)
 ap.add_argument("--clean", action="store_true", help="no text or callouts")
 ap.add_argument("--still", type=int, default=-1, help="write one composited frame (frame number) as an image")
 ap.add_argument("--crf", type=int, default=16)
+ap.add_argument("--span", default="", help="A-B: encode only these frames, as one part of the video")
 args = ap.parse_args()
 
 NAVY, SLATE, ACCENT = (8, 34, 84), (50, 67, 96), (0, 98, 184)
@@ -139,8 +140,9 @@ if args.still >= 0:
     Image.fromarray(frame(number.index(args.still))).save(args.out)
 else:
     step = number[1] - number[0]                      # a preview may hold every second frame only
-    if number != list(range(0, TOTAL, step)):
-        raise SystemExit(f"frames are missing: found {len(number)}, expected {len(range(0, TOTAL, step))}")
+    a, b = (int(q) for q in args.span.split("-")) if args.span else (0, TOTAL - 1)
+    if number != list(range(a, b + 1, step)):
+        raise SystemExit(f"frames are missing: found {len(number)}, expected {len(range(a, b + 1, step))}")
     p = subprocess.Popen([ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / step),
                           "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", str(args.crf), "-pix_fmt", "yuv420p",
                           "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-vf", "scale=out_color_matrix=bt709",
