@@ -3,13 +3,15 @@ ARK-1252 rotating showcase (Blender / bpy, Cycles).
 
 The ARK-1252 sits like a CPU in the middle of a circuit board. Four animated
 application scenes stand on "chips" at the corners, linked to it by light pulses
-running along the traces. The view turns 360 degrees and loops seamlessly.
+running along the traces. The view turns 360 degrees and loops seamlessly; on the way it stops
+square to the front panel and moves in close, so the ports can be read.
 
-    python showcase.py --out DIR --still 0 --samples 32 --res 1080x1080
-    python showcase.py --out DIR --plate --samples 64          # empty backdrop, once
-    python showcase.py --out DIR --frames 0-287 --samples 16   # only the moving region
-    python showcase.py --out DIR --track                       # port positions for the I/O callouts
+    python showcase.py --out DIR --still 0,186 --samples 32
+    python showcase.py --out DIR --frames 0-719 --samples 64   # every frame; skips those already there
+    python showcase.py --out DIR --track                       # port positions and timing for the overlay
     python showcase_overlay.py --frames DIR --out ark1252_showcase.mp4
+
+A GPU is used when there is one (--device). ark1252_kaggle.ipynb runs all of this on Kaggle.
 
 Everything is modelled in millimetres (1 Blender unit = 100 mm). The ARK-1252 body
 and port positions follow the dimension drawings in the datasheet dated 12-Jun-2026
@@ -27,14 +29,17 @@ ap.add_argument("--step", type=int, default=1)
 ap.add_argument("--still", default="", help="comma separated frame numbers")
 ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--res", default="1080x1080")
-ap.add_argument("--seconds", type=float, default=12.0)
-ap.add_argument("--plate", action="store_true", help="render the empty backdrop to DIR/plate.png")
-ap.add_argument("--track", action="store_true", help="write the on-screen port positions to DIR/track.json")
+ap.add_argument("--seconds", type=float, default=12.0, help="length of the loop")
+ap.add_argument("--hold", type=float, default=3.0, help="seconds the view stands still in front of the ports")
+ap.add_argument("--fps", type=int, default=60)
+ap.add_argument("--device", default="auto", choices=("auto", "gpu", "optix", "cuda", "cpu"),
+                help="auto: GPU if one works, else CPU; gpu: stop if none works")
+ap.add_argument("--track", action="store_true", help="write the on-screen port positions and the timing to DIR/track.json")
 ap.add_argument("--blend", default="")
 ap.add_argument("--cam", default="", help="debug: azimuth,elevation,distance,tx,ty,tz[,lens] (deg, mm)")
 args = ap.parse_args()
 
-FPS = 24
+FPS = args.fps
 N = int(round(args.seconds * FPS))        # frames in one loop: 0 .. N-1
 S = 0.01                                  # mm -> Blender units
 TAU = 2 * math.pi
@@ -205,20 +210,15 @@ def empty(name, loc=(0, 0, 0), rz=0.0, parent=None, scale=1.0):
     e.parent = parent
     return e
 
-def load_font(*names):
-    for nm in names:
-        p = os.path.join("/usr/share/fonts/opentype/inter", nm)
-        if os.path.exists(p):
-            return bpy.data.fonts.load(p)
-    return None
-FONT_B = load_font("Inter-Bold.otf"); FONT_M = load_font("Inter-SemiBold.otf")
+FONTS = os.path.join(HERE, "fonts")
+FONT_B = bpy.data.fonts.load(os.path.join(FONTS, "Inter-Bold.otf"))
+FONT_M = bpy.data.fonts.load(os.path.join(FONTS, "Inter-SemiBold.otf"))
 
 def text(body, size, m, X, parent=None, align="CENTER", font=None, spacing=1.0):
     """X: matrix in mm; the text lies in its local XY plane, facing +Z."""
     cu = bpy.data.curves.new("txt", "FONT"); cu.body = body
     cu.size = size * S; cu.align_x = align; cu.align_y = "CENTER"; cu.space_character = spacing
-    if font or FONT_B:
-        cu.font = font or FONT_B
+    cu.font = font or FONT_B
     cu.materials.append(M[m])
     ob = bpy.data.objects.new("txt_" + body, cu); sc.collection.objects.link(ob)
     X = X.copy(); X.translation = X.translation * S
@@ -667,10 +667,7 @@ def screen_image(name, ng):
     from PIL import Image, ImageDraw, ImageFont
     W, H = 720, 432; im = Image.new("RGB", (W, H), (8, 20, 44)); d = ImageDraw.Draw(im)
     def f(sz):
-        try:
-            return ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Bold.otf", sz)
-        except OSError:
-            return ImageFont.load_default(sz)
+        return ImageFont.truetype(os.path.join(FONTS, "Inter-Bold.otf"), sz)
     col = (255, 72, 48) if ng else (60, 230, 120)
     d.rectangle((24, 24, 452, 408), fill=(24, 40, 70))
     for i in range(24, 452, 36):
@@ -685,7 +682,7 @@ def screen_image(name, ng):
     for i, w in enumerate((190, 130, 165, 95, 150)):
         d.rounded_rectangle((478, 166 + i * 50, 696, 188 + i * 50), 8, fill=(24, 44, 82))
         d.rounded_rectangle((478, 166 + i * 50, 478 + w, 188 + i * 50), 8, fill=(40, 150, 240))
-    p = os.path.join(args.out, name + ".tex.png"); im.save(p); img = bpy.data.images.load(p); img.pack(); os.remove(p)
+    p = os.path.join(args.out, f"{name}_{os.getpid()}.tex.png"); im.save(p); img = bpy.data.images.load(p); img.pack(); os.remove(p)
     return img
 sm = bpy.data.materials.new("screen"); sm.use_nodes = True; nt = sm.node_tree
 imgs = []
@@ -959,22 +956,38 @@ animate(ak, "default_value")
 
 # ============================================================== camera + light
 bg = mat("backdrop", (0.62, 0.70, 0.80), rough=0.55, spec=0.3); M["bg"] = bg
-Geo().box((0, 0, -TH - 12.5), (12000, 12000, 1), "bg").build("floor")
+Geo().box((0, 0, -TH - 12.5), (60000, 60000, 1), "bg").build("floor")
 rig = empty("rig"); animate(rig, "rotation_euler")
-AZ0, DWELL = -50.0, 0.5                                # start angle; 0 = constant speed, <1 = slows at each scene
-def turn(t):
-    rig.rotation_euler = (0, 0, math.radians(AZ0) - TAU * t + DWELL * TAU / (8 * math.pi) * math.sin(8 * math.pi * t))
-ANIM.append(turn)
+# The turn, as angles from the front view: steady speed, except for a stop of --hold seconds square
+# to the front. Speed eases in and out over RAMP seconds, and the camera moves in and out with it.
+MID, RAMP, PUSH = 1.6 + args.hold / 2, 1.3, 1.5        # middle of the stop, easing times (s)
+def eased(d):
+    """distance covered d seconds after the stop, at unit cruising speed (integral of smooth())"""
+    x = min(d / RAMP, 1.0); return RAMP * (x ** 6 - 3 * x ** 5 + 2.5 * x ** 4) + max(0.0, d - RAMP)
+SPEED = 180.0 / eased((args.seconds - args.hold) / 2)  # degrees per second
+def view(t):
+    """(degrees turned past the front view, how far the camera has moved in 0..1); t in [0, 1)"""
+    s = t * args.seconds - MID; lap = 360.0 if s > args.seconds / 2 else 0.0
+    s -= args.seconds if lap else 0.0
+    d = max(0.0, abs(s) - args.hold / 2)
+    return math.copysign(SPEED * eased(d), s) + lap, 1 - smooth(d / PUSH)
 
 cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(cam); sc.camera = cam
-cam.parent = rig; cd.lens = 85; cd.clip_end = 200
+cam.parent = rig; cd.lens = 85; cd.clip_end = 600
 def aim(ob, az, el, dist, tgt):
     """place ob in the rig frame (rig +X points at the viewer), looking at tgt (mm)"""
     a_, e_ = math.radians(az), math.radians(el); tgt = Vector(tgt)
     p = tgt + Vector((math.cos(a_) * math.cos(e_), math.sin(a_) * math.cos(e_), math.sin(e_))) * dist
     ob.location = p * S; ob.rotation_euler = (tgt - p).to_track_quat("-Z", "Y").to_euler()
-aim(cam, 0, 32, 1500, (0, 0, 64))
-cd.dof.use_dof = True; cd.dof.focus_distance = 1400 * S; cd.dof.aperture_fstop = 2.0
+cd.dof.use_dof = True; cd.dof.aperture_fstop = 2.0
+animate(cam, "location", "rotation_euler"); animate(cd.dof, "focus_distance")
+NEAR = 870.0                                           # distance from the front panel during the stop (mm)
+def turn(t):
+    a_, w_ = view(t); rig.rotation_euler = (0, 0, math.radians(-90 - a_))
+    dist = 1500 * (NEAR / 1500) ** w_                  # even zoom speed
+    aim(cam, 0, lerp(32, 14, w_), dist, (lerp(0, 82, w_), 0, lerp(64, 111, w_)))
+    cd.dof.focus_distance = lerp(1400, NEAR, w_) * S
+ANIM.append(turn)
 
 def area(name, az, el, dist, w, h, power, color=(1, 1, 1), tgt=(0, 0, 60)):
     ld = bpy.data.lights.new(name, "AREA"); ld.shape = "RECTANGLE"; ld.size = w * S; ld.size_y = h * S
@@ -1007,7 +1020,7 @@ for f in want:
         ob.keyframe_insert(p, frame=f)
 
 # ================================================================ render setup
-r = sc.render; r.engine = "CYCLES"; c = sc.cycles; c.device = "CPU"
+r = sc.render; r.engine = "CYCLES"; c = sc.cycles
 r.resolution_x, r.resolution_y = (int(v) for v in args.res.split("x")); r.fps = FPS
 c.samples = args.samples; c.use_adaptive_sampling = True; c.adaptive_threshold = 0.03
 c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_prefilter = "ACCURATE"
@@ -1015,22 +1028,17 @@ for m in bpy.data.materials:                           # small glowing parts nee
     m.cycles.emission_sampling = "NONE"
 c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transparent_max_bounces = 8
 c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 4.0
-r.use_persistent_data = True; r.use_motion_blur = True; r.motion_blur_shutter = 0.35
+r.use_persistent_data = True; r.use_motion_blur = True; r.motion_blur_shutter = 0.5
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = 0.25
 r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGB"
 if args.cam:
     v = [float(q) for q in args.cam.split(",")]
-    rig.animation_data_clear(); rig.rotation_euler = (0, 0, 0); aim(cam, v[0], v[1], v[2], v[3:6]); cd.dof.use_dof = False
+    for q in (rig, cam):
+        q.animation_data_clear()
+    rig.rotation_euler = (0, 0, 0); aim(cam, v[0], v[1], v[2], v[3:6]); cd.dof.use_dof = False
     if len(v) > 6:
         cd.lens = v[6]
-CROP = (0.022, 0.195, 0.978, 0.925)                    # x0, y0, x1, y1 from the top left; the rest never changes
-if args.plate:
-    for ob in sc.objects:
-        if ob.type in {"MESH", "FONT"} and not ob.name.startswith("floor"):
-            ob.hide_render = True
-    sc.frame_set(0); r.filepath = f"{args.out}/plate.png"; bpy.ops.render.render(write_still=True)
-    sys.exit(0)
-if args.track:                                         # corners of every port, per frame, for the I/O callouts
+if args.track:                                         # timing, and corners of every port, per frame, for the overlay
     import json
     from bpy_extras.object_utils import world_to_camera_view
     def front(u, v, w_, h_, y=-0.3):
@@ -1048,6 +1056,8 @@ if args.track:                                         # corners of every port, 
         din=[[(x, 143.6, z) for x, z in ((21, 67.7), (-21, 67.7), (-21, 116.3), (21, 116.3))]],
         fins=[[(30, y, z) for y, z in ((18, 1), (129, 1), (129, 172), (18, 172))]])
     track = {k: [] for k in PORTS}
+    track.update(fps=FPS, seconds=args.seconds, hold=[MID - args.hold / 2, MID + args.hold / 2],
+                 view=[[round(q, 4) for q in view(f / N)] for f in range(N)])
     for f in range(N):
         sc.frame_set(f); X = ark.matrix_world
         for k, quads in PORTS.items():
@@ -1056,15 +1066,43 @@ if args.track:                                         # corners of every port, 
     json.dump(track, open(f"{args.out}/track.json", "w")); sys.exit(0)
 if args.blend:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.blend))
+
+def pick_device(want):
+    """switch Cycles to the first backend that really renders: a driver can list a GPU and still fail"""
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    full = r.resolution_percentage, c.samples, r.filepath
+    for kind in dict(auto=("OPTIX", "CUDA"), gpu=("OPTIX", "CUDA"), optix=("OPTIX",), cuda=("CUDA",), cpu=())[want]:
+        try:
+            prefs.compute_device_type = kind; devs = prefs.get_devices_for_type(kind)
+            for d in devs:
+                d.use = d.type == kind
+            if not prefs.has_active_device():
+                print(f"{kind}: no usable device", flush=True); continue
+            c.device = "GPU"; c.denoising_use_gpu = True
+            r.resolution_percentage = 10; c.samples = 1; r.filepath = f"{args.out}/probe_{os.getpid()}.png"
+            sc.frame_set(0); bpy.ops.render.render(write_still=True)
+            im = bpy.data.images.load(r.filepath); px = np.array(im.pixels[:]).reshape(-1, 4)[:, :3]
+            bpy.data.images.remove(im); os.remove(r.filepath)
+            if px.mean() < 0.05:
+                raise RuntimeError("the test image came out black")
+            return f"{kind}: " + ", ".join(d.name for d in devs if d.use)
+        except Exception as e:
+            print(f"{kind} failed: {e}", flush=True)
+        finally:
+            r.resolution_percentage, c.samples, r.filepath = full
+    if want not in ("auto", "cpu"):
+        sys.exit("No working GPU. In Kaggle: Settings > Accelerator > GPU T4 x2, then run again.")
+    prefs.compute_device_type = "NONE"; c.device = "CPU"; return "CPU"
+print("Rendering on", pick_device(args.device), flush=True)
+
 if args.still:
     for f in (int(q) for q in args.still.split(",")):
         sc.frame_set(f); r.filepath = f"{args.out}/still_{f:04d}.png"; bpy.ops.render.render(write_still=True)
 elif args.frames:
-    r.use_border = True; r.use_crop_to_border = False
-    r.border_min_x, r.border_max_x = CROP[0], CROP[2]; r.border_min_y, r.border_max_y = 1 - CROP[3], 1 - CROP[1]
     a_, b_ = (int(q) for q in args.frames.split("-"))
     for f in range(a_, b_ + 1, args.step):
         p = f"{args.out}/f_{f:04d}.png"
         if os.path.exists(p):                          # resume an interrupted render
             continue
-        sc.frame_set(f); r.filepath = p; bpy.ops.render.render(write_still=True)
+        sc.frame_set(f); r.filepath = p + ".part.png"; bpy.ops.render.render(write_still=True)
+        os.replace(r.filepath, p)                      # a frame that exists is complete
