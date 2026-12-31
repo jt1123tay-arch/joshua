@@ -23,7 +23,7 @@ CELLS = [("markdown", """# ARK-1252 旋轉展示影片：Kaggle GPU 渲染
 2. **Internet** 打開（第一次需要先驗證手機號碼）
 
 **執行**
-- 想先看一眼：按 **Run All**，第 3 步會先顯示正面和頂部的測試圖，並估算要多久。
+- 想先看一眼：按 **Run All**，第 3 步會先顯示正面和拆解的測試圖，並估算要多久。
 - 想關掉瀏覽器讓它自己跑：按 **Save Version**，選 **Save & Run All (Commit)**，跑完後到該版本的 **Output** 下載。
 
 **完成後的檔案**：`ark1252_showcase.mp4`（正式版）、`ark1252_showcase_clean.mp4`（無文字）、`ark1252_showcase_cover.png`（封面）。
@@ -33,11 +33,12 @@ PACE    = 1.0       # 每一站停留時間的倍數：1.0 約 41 秒，1.2 約 
 FPS     = 60
 SAMPLES = 64        # 越高越乾淨，也越慢
 RES     = "1080x1080"
+CAD     = ""        # 真機零件網格的檔名（放在私人資料集並加到這份筆記本）；留空就用程式畫的外觀模型
 PART, PARTS = 1, 1  # 分段渲染：第幾段、共幾段。例如兩份筆記本分別設 1, 2 和 2, 2 同時跑，再把影片接起來
 BUDGET  = 8         # 渲染最多用幾小時；測速後發現不夠時會自動降低 SAMPLES
 """),
 ("code", '''# 2. 解開程式和字型，安裝 Blender（約 1-2 分鐘）
-import base64, io, os, subprocess, sys, time, zipfile
+import base64, glob, hashlib, io, os, subprocess, sys, time, zipfile
 WORK = "/tmp/ark1252"
 TESTS = f"{WORK}/test"
 OUT = "/kaggle/working" if os.path.isdir("/kaggle/working") else os.getcwd()
@@ -46,6 +47,13 @@ PACKED = """
 ''' + packed + '''
 """
 zipfile.ZipFile(io.BytesIO(base64.b64decode(PACKED))).extractall(WORK)
+VERSION = hashlib.md5((PACKED + CAD).encode()).hexdigest()[:8]
+
+if CAD and not os.path.exists(CAD):
+    found = glob.glob(f"/kaggle/input/**/{CAD}", recursive=True)
+    if not found:
+        raise RuntimeError(f"找不到 {CAD}，請把私人資料集加到這份筆記本")
+    CAD = found[0]
 
 def sh(cmd, need=True):
     r = subprocess.run(cmd, shell=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -65,29 +73,28 @@ print(sh(f"{PY} -c 'import bpy; print(\\"Blender\\", bpy.app.version_string)'").
 gpus = [g for g in sh("nvidia-smi --query-gpu=name,driver_version --format=csv,noheader", need=False).splitlines() if "," in g]
 print("GPU:", gpus or "沒有找到，請把 Accelerator 設成 GPU T4 x2")
 '''),
-("code", '''# 3. 測試圖：正面和頂部停留的畫面，同時確認 GPU 能用並測速
+("code", '''# 3. 測試圖：正面和拆解的畫面，同時確認 GPU 能用並測速
 import json, shutil
 DEVICE = "gpu"      # 沒有可用的 GPU 時會直接停止，不會偷偷改用很慢的 CPU
-SCENE  = f"{PY} -W ignore {WORK}/showcase.py --pace {PACE} --fps {FPS} --res {RES}"
+SCENE  = f"{PY} -W ignore {WORK}/showcase.py --pace {PACE} --fps {FPS} --res {RES}" + (f" --cad {CAD}" if CAD else "")
 print(sh(f"{SCENE} --device cpu --out {TESTS} --track").strip().splitlines()[-1])
 track = json.load(open(f"{TESTS}/track.json")); TOTAL = track["frames"]
 A, B = TOTAL * (PART - 1) // PARTS, TOTAL * PART // PARTS - 1; COUNT = B - A + 1       # 這份筆記本負責的畫格
-FRONT, TOP = (round(sum(track["stops"][s]) / 2 * FPS) for s in ("front", "top"))
-log = sh(f"CUDA_VISIBLE_DEVICES=0 {SCENE} --device {DEVICE} --out {TESTS} --samples {SAMPLES} --still {FRONT},{FRONT + 1},{TOP},{TOP + 1}")
+FRONT, OPEN = (round((track["stops"][s][1] - 0.6) * FPS) for s in ("front", "open"))
+log = sh(f"CUDA_VISIBLE_DEVICES=0 {SCENE} --device {DEVICE} --out {TESTS} --samples {SAMPLES} --still {FRONT},{FRONT + 1},{OPEN},{OPEN + 1}")
 print([l for l in log.splitlines() if l.startswith("Rendering on")][0])
-at = [os.path.getmtime(f"{TESTS}/still_{f:04d}.png") for f in (FRONT, FRONT + 1, TOP, TOP + 1)]
+at = [os.path.getmtime(f"{TESTS}/still_{f:04d}.png") for f in (FRONT, FRONT + 1, OPEN, OPEN + 1)]
 each, n = (at[3] - at[0]) / 3, max(1, len(gpus)); hours = each * COUNT / n / 3600
 print(f"每張 {each:.1f} 秒，{COUNT} 張用 {n} 個程序約 {hours:.1f} 小時")
 if hours > BUDGET:
     SAMPLES = min(SAMPLES, max(16, int(SAMPLES * BUDGET / hours))); print("超過時間上限，SAMPLES 改為", SAMPLES)
-FRAMES = f"{WORK}/frames_{PACE}_{FPS}fps_{RES}_{SAMPLES}_{PART}of{PARTS}"     # 設定不同就分開放，不會混到舊畫面
+FRAMES = f"{WORK}/frames_{VERSION}_{PACE}_{FPS}fps_{RES}_{SAMPLES}_{PART}of{PARTS}"     # 程式或設定不同就分開放，不會混到舊畫面
 os.makedirs(FRAMES, exist_ok=True); shutil.copy(f"{TESTS}/track.json", FRAMES)
 from IPython.display import Image, Video, display
-for f in (FRONT, TOP):
+for f in (FRONT, OPEN):
     display(Image(f"{TESTS}/still_{f:04d}.png", width=540))
 '''),
 ("code", '''# 4. 渲染全部畫面：每張 GPU 跑一個程序，中斷後重跑這格會接續
-import glob
 def done():
     return len(glob.glob(f"{FRAMES}/f_*[0-9].png"))
 start, t0 = done(), time.time()
