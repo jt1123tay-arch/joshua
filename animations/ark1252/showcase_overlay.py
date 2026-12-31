@@ -20,7 +20,7 @@ ap.add_argument("--span", default="", help="A-B: encode only these frames, as on
 args = ap.parse_args()
 
 NAVY, SLATE, ACCENT = (8, 34, 84), (50, 67, 96), (0, 98, 184)
-# Facts come from the ARK-1252 datasheet dated 12-Jun-2026 (marked Preliminary).
+# Facts come from the ARK-1252 datasheet dated 12-Jun-2026 (marked Preliminary); Intel 18A from Intel's launch of Core Series 3.
 TITLE, SUB = "ARK-1252", "Intel\u00ae Core\u2122 Series 3 DIN-rail fanless box PC"
 HERO = ("Up to", "41", "TOPS", "AI performance (INT8)")     # top right
 # Callouts: stop in TOUR (showcase.py), seconds after arriving, seconds after leaving (negative: before),
@@ -38,6 +38,11 @@ CALLOUTS = [
     ("top", -0.5, 0.4, "L", 268, "com", 0, 0, 4, "COM", ["2\u00d7 RS-232/422/485", "2\u00d7 RS-422/485"]),
     ("top", 0.1, 0.4, "R", 268, "dc", 0, 2, None, "12\u201328 V", ["Wide-range DC input"]),
     ("inspection", -0.7, 0.5, "L", 268, None, 0, 0, None, "AI inspection", ["Optional PoE on LAN1", "and LAN2 for cameras"]),
+    ("chips", 0.05, 0.05, "L", 268, "cpu", 0, 3, None, "Intel\u00ae Core\u2122 Series 3", ["Built on Intel 18A", "Up to 6 cores, Xe3 graphics"]),
+    ("chips", 2.45, 0.05, "R", 640, "memory", 0, 1, None, "DDR5-6400", ["CSODIMM, up to 64 GB"]),
+    ("chips", 3.05, 0.05, "R", 268, "nvme", 0, 2, None, "NVMe", ["M.2 2280, PCIe Gen4"]),
+    ("back", 0.0, 0.0, "L", 384, "modem", 0, 2, None, "5G or iDoor", ["M.2 B-key slot"]),
+    ("back", 0.6, 0.0, "R", 268, "wifi", 0, 2, None, "Wi-Fi or AI", ["M.2 E-key slot"]),
     ("open", 0.0, 0.2, "R", 268, "fins", 0, 1, None, "Fanless", ["CPU heat goes straight", "into the aluminum body"]),
 ]
 
@@ -86,6 +91,8 @@ def callouts(f):
     """RGBA layer with every callout that is active in frame f"""
     im = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0)); used = False
     for stop, start, end, side, y, key, port, edge, count, label, detail in CALLOUTS:
+        if stop not in STOPS or (key and key not in track):          # not in this version of the video
+            continue
         t0 = STOPS[stop][0] + start; length = STOPS[stop][1] + end - t0
         u = (f / FPS - t0) % (TOTAL / FPS)                         # seconds since the callout started
         if u >= length:
@@ -95,9 +102,9 @@ def callouts(f):
         quads = [[(x * W * SS, q * H * SS) for x, q in quad] for quad in track[key][f]] if key else []
         shown = max(1, min(len(quads), int((u - 0.14) / EACH) + 1))
         for i, q in enumerate(quads[:shown]):                         # frames pop up one after another
-            pop = ease((u - 0.14 - i * EACH) / 0.24) if len(quads) > 1 else 1.0
+            pop = ease((u - 0.14 - i * EACH) / 0.24) if len(quads) > 1 else ease((u - 0.1) / 0.4) if key == "cpu" else 1.0
             if key != "fins":
-                d.polygon(q, fill=(*GLOW, int(46 + 144 * (1 - pop))))
+                d.polygon(q, fill=(*GLOW, int((0 if key == "cpu" else 46) + 144 * (1 - pop))))
                 d.line(q + q[:2], fill=(*GLOW, 255), width=round(2.6 * k * SS), joint="curve")
         # text block, sliding in a little
         slide = (1 - ease(u / 0.48)) * 18 * k * SS * (-1 if side == "L" else 1)

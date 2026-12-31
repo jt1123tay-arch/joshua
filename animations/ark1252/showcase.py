@@ -52,13 +52,17 @@ TOUR = [("wide",       2.0, -35, 32, 1500, (0, 0, 64)),
         ("amr",        1.5, 225, 26, 1080, (110, 0, 123)),
         ("top",        2.0, 270, 56,  680, (0, 0, 236)),
         ("inspection", 1.5, 315, 26, 1080, (110, 0, 123)),
-        ("open",       3.0, 322, 24, 1430, (0, 26, 158))]      # the device comes apart here
+        ("inside",     7.8, 320, 17, 1000, (82, 8, 454)),      # taken apart, the main board comes out and turns over
+        ("open",       2.7, 323, 24, 1430, (0, 26, 158))]      # the board is back in place, heat flows, the device closes
+if not args.cad:
+    TOUR = [q for q in TOUR if q[0] != "inside"]
+SHORT = dict(inside=1.6)                  # seconds to the next stop where there is little to turn; 2.1 elsewhere
 def build_tour():
     """[(arrive, leave, next arrival, stop, next stop)] in seconds, and the total length"""
     out, t = [], 0.0
     for i, a in enumerate(TOUR):
         b = TOUR[(i + 1) % len(TOUR)]; turned = (b[2] - a[2]) % 360
-        go = t + a[1] * args.pace; nxt = go + max(2.1, 1.875 * turned / 46)      # never faster than 46 degrees/s
+        go = t + a[1] * args.pace; nxt = go + max(SHORT.get(a[0], 2.1), 1.875 * turned / 46)      # never faster than 46 degrees/s
         out.append((t, go, nxt, a, b)); t = nxt
     return out, t
 LEGS, TOTAL = build_tour()
@@ -104,9 +108,12 @@ M = dict(
     # inside of the ARK-1252
     pcb=mat("ark_pcb", (0.006, 0.045, 0.022), rough=0.42, spec=0.4),
     cpu=mat("cpu", (0.62, 0.64, 0.67), metal=0.9, rough=0.22),
-    die=mat("die", (0.10, 0.11, 0.14), metal=0.8, rough=0.12),
+    die=mat("die", (0.09, 0.15, 0.27), metal=0.9, rough=0.10),
+    substrate=mat("cpu_substrate", (0.008, 0.050, 0.055), rough=0.35, spec=0.5),
+    underfill=mat("cpu_underfill", (0.012, 0.013, 0.016), rough=0.5),
     brass=mat("brass", (0.80, 0.58, 0.28), metal=1.0, rough=0.3),
     heatpad=mat("heatpad", (0.55, 0.57, 0.60), metal=0.9, rough=0.35),
+    card=mat("card", (0.010, 0.014, 0.018), rough=0.4, spec=0.4),
     # ARK-1252
     ark=mat("ark_black", (0.018, 0.0185, 0.020), metal=0.35, rough=0.42),
     arkfin=mat("ark_fin", (0.030, 0.031, 0.033), metal=0.75, rough=0.36),
@@ -532,9 +539,14 @@ def fp(u, v):
 LANV = (60.7, 84.8, 108.6)
 SIDE = Matrix(((0, 0, 1, 0), (0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))      # reads downwards on the +X face
 PART = {}                                                        # groups that come apart, see explode()
+MID, FACE = (5.8, 70.0, 89.0), math.radians(-(90 - 40) + 7)      # centre of the board (mm); heading that shows the processor side to the viewer
+CARDS = ("cpu", "memory", "nvme", "modem", "wifi")                      # on the board and moving with it
+PIVOT = [empty("board_place", MID, parent=ark)]; PIVOT[0].rotation_euler.z = FACE
+PIVOT += [empty("board_tilt", parent=PIVOT[0])]; PIVOT += [empty("board_spin", parent=PIVOT[1])]
+PART["board"] = empty("part_board", tuple(-q for q in MID), parent=PIVOT[2])
 def part(k):
     if k not in PART:
-        PART[k] = empty("part_" + k, parent=ark)
+        PART[k] = empty("part_" + k, parent=PART["board"] if k in CARDS else ark)
     return PART[k]
 
 def din_clip(a):
@@ -559,11 +571,91 @@ def cad_model(path):
         me.validate(); me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(28))
         ob = bpy.data.objects.new("cad_" + k, me); sc.collection.objects.link(ob); ob.parent = part(k.rsplit("_", 1)[0])
     din = Geo(); din_clip(din); din.build("din_clip", part("clip"))      # from the drawing: the CAD file leaves it out
+    cards(); small_parts(d)
+
+def small_parts(d):
+    """chips, chokes and capacitors on the board: the CAD file leaves them out, so these are generic, not the real layout"""
+    rnd = random.Random(7); g = Geo()
+    taken = {1: [], -1: []}                                       # rectangles y0, y1, z0, z1 in use on each side
+    for k in (q[:-2] for q in d.files if q.startswith("board_") and q.endswith("_v")):
+        V = d[k + "_v"]
+        if k == "board_0" or not len(V):
+            continue
+        for sd, hit in ((1, V[:, 0].max() > 6.7), (-1, V[:, 0].min() < 4.9)):
+            if hit:
+                taken[sd].append((V[:, 1].min() - 1, V[:, 1].max() + 1, V[:, 2].min() - 1, V[:, 2].max() + 1))
+    taken[1] += [(64.4, 101.4, 61.3, 88.4), (44, 134, 117, 142), (44, 118, 8, 46), (2, 31, 9, 160)]; taken[-1] += [(48, 134, 102, 128), (48, 86, 131, 157), (24, 32, 9, 160)]
+    for sd in taken:                                              # screw holes
+        taken[sd] += [(y - 5, y + 5, z - 5, z + 5) for y, z in ((53, 61), (53, 89), (115.5, 61), (115.5, 89), (33.5, 15), (33.5, 158), (132, 15), (132, 158))]
+    def place(sd, y, z, w, h, t, m, b=0.1, gap=0.5):
+        r_ = (y - w / 2 - gap, y + w / 2 + gap, z - h / 2 - gap, z + h / 2 + gap)
+        if r_[0] < 4 or r_[1] > 136 or r_[2] < 11 or r_[3] > 160 or any(r_[0] < q[1] and r_[1] > q[0] and r_[2] < q[3] and r_[3] > q[2] for q in taken[sd]):
+            return False
+        taken[sd].append(r_); x = 6.6 + t / 2 if sd > 0 else 5.0 - t / 2
+        g.box((x, y, z), (t, w, h), m, b=b); return True
+    def capacitor(sd, y, z, up):
+        w, h = (0.9, 1.7) if up else (1.7, 0.9)
+        if place(sd, y, z, w, h, 0.7, "cap", b=0.0, gap=0.25):
+            x = 6.6 + 0.36 if sd > 0 else 5.0 - 0.36
+            for q in (-1, 1):
+                g.box((x, y + (0 if up else q * 0.7), z + (q * 0.7 if up else 0)), (0.76, 0.94 if up else 0.4, 0.4 if up else 0.94), "tin")
+    for i in range(5):                                            # processor supply: chokes with their switches
+        place(1, 66 + i * 8.4, 101, 6.8, 6.8, 2.4, "choke", b=0.5); place(1, 66 + i * 8.4, 94.6, 4.2, 3.6, 0.8, "ic")
+    for i in range(17):
+        capacitor(1, 66.5 + i * 2.05, 90.6, True); capacitor(1, 66.5 + i * 2.05, 58.6, True)
+    for i in range(11):
+        capacitor(1, 61.6, 64.5 + i * 2.05, False); capacitor(1, 104.4, 64.5 + i * 2.05, False)
+    chips = [(1, 40, 72, 9, 9), (1, 40, 96, 7, 7), (1, 40, 118, 7, 7), (1, 126, 72, 8, 8), (1, 126, 96, 6, 9), (1, 90, 151, 7, 7), (1, 60, 151, 6, 6), (1, 126, 40, 7, 7), (1, 38, 36, 5, 5),
+             (-1, 82, 74, 14, 14), (-1, 45, 82, 9, 9), (-1, 45, 60, 7, 7), (-1, 110, 72, 8, 8), (-1, 104, 146, 7, 7), (-1, 60, 90, 6, 6), (-1, 108, 26, 9, 9), (-1, 46, 25, 7, 7), (-1, 40, 116, 6, 6)]
+    for sd, y, z, w, h in chips:
+        if place(sd, y, z, w, h, 0.95, "ic", b=0.12):
+            for side in range(4):
+                for q in range(int(w // 2.4)):
+                    o = -w / 2 + 1.4 + q * 2.4; far = w / 2 + 1.7
+                    capacitor(sd, *((y + o, z - far, True), (y + o, z + far, True), (y - far, z + o, False), (y + far, z + o, False))[side])
+    for _ in range(420):
+        capacitor(rnd.choice((1, -1)), rnd.uniform(33, 134), rnd.uniform(12, 158), rnd.random() < 0.5)
+    g.build("small_parts", PART["board"])
+
+def cards():
+    """chips on the plug-in cards: the CAD file has plain cards and no memory module, so these are generic"""
+    g = Geo(); y0, z0, x = 80.9, 25.4, 9.3                        # memory module, standard outline 69.6 x 30 mm
+    g.box((x, y0, z0), (1.2, 69.6, 30.0), "card", b=0.1)
+    for y in (-26, -13.2, 13.2, 26):
+        g.box((x + 1.1, y0 + y, z0 - 2.5), (1.0, 10.2, 13.6), "ic", b=0.15)
+    g.box((x + 0.95, y0, z0 - 3), (0.7, 6, 6), "ic", b=0.1); g.box((x + 0.95, y0 + 0.5, z0 + 6.5), (0.7, 4, 3), "ic", b=0.1)
+    for i in range(16):
+        g.box((x + 0.8, y0 - 30 + 4 * i, z0 + 9.2), (0.4, 1.4, 0.8), "cap")
+    for i in range(65):
+        if i not in (31, 32):
+            g.box((x + 0.62, y0 - 32.4 + i * 1.0, z0 + 13.6), (0.08, 0.6, 2.4), "gold")
+    g.build("memory_module", part("memory"))
+    g = Geo(); x = 11.3; z = 129.6                                 # NVMe drive
+    g.box((x + 0.45, 69.5, z), (0.9, 9, 9), "ic", b=0.12); g.box((x + 0.45, 82.5, z), (0.9, 7.5, 11), "ic", b=0.12)
+    for y in (97.5, 113.5):
+        g.box((x + 0.45, y, z), (0.9, 13.5, 17.5), "ic", b=0.12)
+    for i in range(9):
+        g.box((x + 0.2, 62.0, z - 8 + 2 * i), (0.4, 0.8, 1.3), "cap")
+    g.build("nvme_chips", part("nvme"))
+    g = Geo(); x = -2.4                                             # cellular modem and Wi-Fi card, under metal lids
+    g.box((x - 0.55, 77.5, 115.1), (1.1, 37, 19.5), "tin", b=0.3); g.box((x - 0.5, 112, 115.1), (1.0, 20, 16), "ic", b=0.12)
+    for i in range(4):
+        g.cyl((x - 0.5, 126.2, 108 + 4.7 * i), 1.3, 1.0, "gold", "X", n=20)
+    g.build("modem_chips", part("modem"))
+    g = Geo(); g.box((x - 0.55, 67.0, 144.0), (1.1, 13.5, 16), "tin", b=0.3)
+    for z in (139.5, 148.5):
+        g.cyl((x - 0.5, 77.6, z), 1.3, 1.0, "gold", "X", n=20)
+    g.build("wifi_chips", part("wifi"))
 
 # how far every group travels when the device is taken apart (mm: right, back, up)
 MOVE = dict(heatsink=(92, 0, 0), clip=(92, 0, 0), screw_rear=(92, 16, 0), standoff=(92, 0, 0), strip=(20, -78, 0), front=(-16, -62, 0),
-            left=(-92, 0, 0), top=(0, 0, 42), screw_top=(0, 0, 53), cable=(-26, 0, 24), screw_bottom=(0, -62, -26), rivet=(0, 0, -30),
-            spring=(-34, 0, 0), board=(0, 0, 0))
+            left=(-92, 0, 0), top=(-72, 0, 42), screw_top=(-72, 0, 53), cable=(-26, 0, 24), screw_bottom=(0, -62, -26), rivet=(0, 0, -30),
+            spring=(64, 0, 0))
+OUT = dict(memory=(0, 0, -12), nvme=(0, 9, 0), modem=(0, 9, 0), wifi=(0, 9, 0))      # cards, pulled out of their sockets
+FORTH = (45, -53.6, 225)                                         # the board: towards the viewer and up
+POP = (469, -61, 65)                                             # the processor: straight towards the camera of the stop "inside"
+FLIP = 3.2                                                       # the board turns over so long before it goes back (s)
+TILT = math.radians(12)                                          # leaning back towards the camera above
 LIFT = 46                                                        # the opened device floats above the board (mm)
 CPU = [float(q) for q in np.load(args.cad)["cpu"]] if args.cad else None      # where the processor touches the heat sink (mm)
 HOT = []                                                         # sockets that follow the heat, 0..1
@@ -619,18 +711,29 @@ def heat_flow():
 FLOW = []
 
 def openness(f):
-    """(how far the device is apart, how warm it is), both 0..1, in frame f"""
-    s_ = (f / N % 1.0) * TOTAL; t0, go = next((l[0], l[1]) for l in LEGS if l[3][0] == "open")
-    return (smooth((s_ - t0 + 1.15) / 1.5) * (1 - smooth((s_ - go + 0.1) / 1.5)),
-            smooth((s_ - t0 - 0.1) / 1.5) * (1 - smooth((s_ - go - 0.3) / 1.6)))
-def explode(e, h):
+    """in frame f, each 0..1: how far the device is apart, how warm it is, how far the board has come out;
+    how far the board has turned (radians, always onwards); how far the processor has come off the board"""
+    lap, s_ = divmod(f / N, 1.0); s_ *= TOTAL; at = {l[3][0]: (l[0], l[1]) for l in LEGS}
+    t0, go = at["open"]; ti, gi = at.get("inside", (t0 + 0.55, t0)); flip = gi - FLIP
+    e = smooth((s_ - ti + 1.9) / 1.4) * (1 - smooth((s_ - go + 0.1) / 1.5))
+    heat = smooth((s_ - gi - 1.25) / 1.4) * (1 - smooth((s_ - go - 0.3) / 1.6))
+    out = smooth((s_ - ti + 1.15) / 1.2) * (1 - smooth((s_ - gi + 0.05) / 1.35)) if "inside" in at else 0.0
+    turn = FACE * smooth((s_ - ti + 1.0) / 1.15) - math.pi * smooth((s_ - flip) / 1.0) - (math.pi + FACE) * smooth((s_ - gi + 0.05) / 1.3)
+    pop = smooth((s_ - ti + 0.5) / 0.95) * (1 - smooth((s_ - flip + 2.75) / 0.85)) if "inside" in at else 0.0
+    return e, heat, out, turn - TAU * lap if "inside" in at else 0.0, pop
+def explode(e, h, out=0.0, turn=0.0, pop=0.0):
     ark.location.z = (DZ + LIFT * e) * S
     for k, ob in PART.items():
-        ob.location = Vector(MOVE.get(k, (0, 0, 0))) * e * S
+        if k in CARDS:
+            ob.location = (Vector(POP) * pop if k == "cpu" else Vector(OUT[k]) * out) * S
+        elif k != "board":
+            ob.location = Vector(MOVE.get(k, (0, 0, 0))) * e * S
+    PIVOT[0].location = (Vector(MID) + Vector(FORTH) * out) * S
+    PIVOT[1].rotation_euler.y = -TILT * out; PIVOT[2].rotation_euler.z = turn - FACE
     for q in HOT:
         q.default_value = h
     for ob in FLOW:
-        ob.hide_render = e < 0.97 or h < 0.01
+        ob.hide_render = e < 0.97 or h < 0.01 or out > 0.02
 
 def drawn_model():
     global bez, frames, cutter
@@ -737,11 +840,16 @@ def drawn_model():
 
 if args.cad:
     hot("arkfin", spread); hot("heatpad", spread)
-    hot("cpu", lambda op, p, h: op("MULTIPLY", h, 2.4)); heat_flow()
+    for q in ("cpu", "die", "substrate", "underfill"):
+        hot(q, lambda op, p, h: op("MULTIPLY", h, 2.4))
+    heat_flow()
     cad_model(args.cad)
     animate(ark, "location")
     for q in PART.values():
         animate(q, "location")
+    animate(PIVOT[0], "location")
+    for q in PIVOT[1:]:
+        animate(q, "rotation_euler")
 else:
     drawn_model()
 DOWN = Matrix(((0, 1, 0, 0), (0, 0, -1, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))      # front print, reads downwards
@@ -1120,7 +1228,7 @@ def view(f):
     return (360 * lap + lerp(a[2], end, u), lerp(a[3], b[3], u), dist, *(lerp(p, q, u) for p, q in zip(a[5], b[5])))
 def camera(f):
     a_, el, dist, *tgt = view(f); rig.rotation_euler = (0, 0, math.radians(-90 - a_))
-    aim(cam, 0, el, dist, tgt); cd.dof.focus_distance = min(dist, 1400) * S
+    aim(cam, 0, el, dist, tgt); cd.dof.focus_distance = lerp(min(dist, 1400), 450, openness(f)[4] if args.cad and args.open < 0 else 0) * S
 
 def area(name, az, el, dist, w, h, power, color=(1, 1, 1), tgt=(0, 0, 60)):
     ld = bpy.data.lights.new(name, "AREA"); ld.shape = "RECTANGLE"; ld.size = w * S; ld.size_y = h * S
@@ -1187,13 +1295,21 @@ if args.track:                                         # timing, and corners of 
         dc=[top(3.1, 119.0, 12.8, 25.6, 173.2) if args.cad else top(0.8, 118.9, 9.6, 26.6, 178.2)],
         din=[[(x, 143.6, z) for x, z in ((21, 67.7), (-21, 67.7), (-21, 116.3), (21, 116.3))]],
         fins=[[(30, y, z) for y, z in ((18, 1), (129, 1), (129, 172), (18, 172))]])
+    def card(x, y0, y1, z0, z1):                       # on the board, corners as seen from its +x or -x side
+        return [[(x, y, z) for y, z in ((y0, z0), (y1, z0), (y1, z1), (y0, z1))]]
+    HOLDER = dict(fins="heatsink", **{k: k for k in CARDS})
+    if args.cad:
+        PORTS.update(cpu=card(7.9, 65.0, 100.8, 61.9, 87.8), memory=card(11, 46.1, 115.7, 10.4, 40.4), nvme=card(12.4, 52.5, 132.5, 118.6, 140.6),
+                     modem=card(-3.6, 132.1, 52.1, 104.1, 126.1), wifi=card(-3.6, 82.1, 52.1, 133.0, 155.0))
     track = {k: [] for k in PORTS}
     track.update(fps=FPS, frames=N, stops={l[3][0]: [round(l[0], 4), round(l[1], 4)] for l in LEGS})
+    if "inside" in track["stops"]:                     # one side of the board, then the other
+        a, b = track["stops"]["inside"]; track["stops"].update(chips=[a, round(b - FLIP, 4)], back=[round(b - FLIP + 0.9, 4), b])
     print(f"{TOTAL:.1f} s, {N} frames, stops: " + ", ".join(f"{l[3][0]} {l[0]:.1f}-{l[1]:.1f}" for l in LEGS))
     for f in range(N):
         sc.frame_set(f)
         for k, quads in PORTS.items():
-            X = PART["heatsink"].matrix_world if k == "fins" and "heatsink" in PART else ark.matrix_world
+            X = PART[HOLDER[k]].matrix_world if HOLDER.get(k) in PART and args.cad else ark.matrix_world
             pts = [[world_to_camera_view(sc, cam, X @ (Vector(c_) * S)) for c_ in q] for q in quads]
             track[k].append([[(round(p.x, 5), round(1 - p.y, 5)) for p in q] for q in pts])
     json.dump(track, open(f"{args.out}/track.json", "w")); sys.exit(0)
