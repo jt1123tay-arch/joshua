@@ -35,10 +35,10 @@ CALLOUTS = [
     ("traffic", -0.7, 0.5, "R", 268, None, 0, 0, None, "Smart traffic", ["Rated for \u221220 to 60 \u00b0C,", "with an M.2 slot for 5G"]),
     ("rear", -0.5, 0.4, "R", 268, "din", 0, 1, None, "DIN rail", ["Bracket included"]),
     ("amr", -0.7, 0.5, "R", 268, None, 0, 0, None, "AMR logistics", ["M.2 slots for 5G, Wi-Fi", "and NVMe storage"]),
-    ("fins", -0.5, 0.4, "L", 268, "fins", 0, 3, None, "Fanless", ["Aluminum housing"]),
     ("top", -0.5, 0.4, "L", 268, "com", 0, 0, 4, "COM", ["2\u00d7 RS-232/422/485", "2\u00d7 RS-422/485"]),
     ("top", 0.1, 0.4, "R", 268, "dc", 0, 2, None, "12\u201328 V", ["Wide-range DC input"]),
     ("inspection", -0.7, 0.5, "L", 268, None, 0, 0, None, "AI inspection", ["Optional PoE on LAN1", "and LAN2 for cameras"]),
+    ("open", 0.0, 0.2, "R", 268, "fins", 0, 1, None, "Fanless", ["CPU heat goes straight", "into the aluminum body"]),
 ]
 
 FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
@@ -98,7 +98,7 @@ def callouts(f):
             pop = ease((u - 0.14 - i * EACH) / 0.24) if len(quads) > 1 else 1.0
             if key != "fins":
                 d.polygon(q, fill=(*GLOW, int(46 + 144 * (1 - pop))))
-            d.line(q + q[:2], fill=(*GLOW, 255), width=round(2.6 * k * SS), joint="curve")
+                d.line(q + q[:2], fill=(*GLOW, 255), width=round(2.6 * k * SS), joint="curve")
         # text block, sliding in a little
         slide = (1 - ease(u / 0.48)) * 18 * k * SS * (-1 if side == "L" else 1)
         num = f"{shown if count == len(quads) else count}\u00d7" if count else ""

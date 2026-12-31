@@ -27,7 +27,7 @@ ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 
 
 # ARK-1252 旋轉展示動畫
 
-`showcase.py`：ARK-1252 像 CPU 一樣坐在電路板中央，四個角落各有一個會動的應用場景，光點沿走線從主機流向場景。畫面旋轉一圈，約 40 秒無縫循環，60 fps。沿路有 9 站，每一站都會停下來，畫面靜止時才講解：
+`showcase.py`：ARK-1252 像 CPU 一樣坐在電路板中央，四個角落各有一個會動的應用場景，光點沿走線從主機流向場景。畫面旋轉一圈，約 41 秒無縫循環，60 fps。沿路有 9 站，每一站都會停下來，畫面靜止時才講解：
 
 | 站 | 停留 | 內容 |
 | --- | --- | --- |
@@ -37,9 +37,9 @@ ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 
 | Smart traffic | 1.5 秒 | 智慧交通 |
 | 背面 | 2 秒 | DIN rail |
 | AMR logistics | 1.5 秒 | AMR 物流 |
-| 側面 | 2 秒 | Fanless |
 | 頂部 | 2 秒 | 4× COM、12–28 V |
 | AI inspection | 1.5 秒 | AI 視覺檢測 |
+| 拆解 | 3 秒 | Fanless：機身拆開，熱從 CPU 傳到鋁製機身，再合起來（需要 `--cad`） |
 
 影片文字全部是英文。
 
@@ -75,4 +75,5 @@ python showcase_overlay.py --frames frames --out ark1252_showcase.mp4
 - 為了畫面效果，機身相對場景放大（`ARK_S`），場景和電路板不是實際比例；電路板是示意，不是 ARK-1252 的主機板。
 - 場景：AI 視覺檢測、機器人工作站、智慧交通、AMR 物流。這是依接口和同系列機種挑的，規格書沒有列出 ARK-1252 的指定應用。
 - 文字在 `showcase_overlay.py` 的 `TITLE`、`SUB`、`HERO` 和 `CALLOUTS`（接口與場景標註的站名、時間、位置、數量、說明），改文字不必重新渲染；接口位置來自 `showcase.py` 的 `PORTS`。電路板上的場景名稱在 `showcase.py` 的 `LABELS`。規格數字來自規格書，該版標示為 Preliminary。
+- 真機的 3D 檔不放在這個公開專案裡。有轉好的零件網格（`.npz`）時加 `--cad 檔案`，機身會換成真機並播放拆解動畫；沒有時用程式畫的外觀模型，拆解那一站只顯示文字。零件拆開的方向在 `MOVE`，開合與發熱的時間在 `openness()`。
 - 路線在 `showcase.py` 的 `TOUR`：每一站的停留秒數、角度、鏡頭仰角、距離和對準的點，總長由它算出來。站與站之間最快每秒轉 46 度。改了站名要同步改 `CALLOUTS`。

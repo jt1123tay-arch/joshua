@@ -35,6 +35,8 @@ ap.add_argument("--fps", type=int, default=60)
 ap.add_argument("--device", default="auto", choices=("auto", "gpu", "optix", "cuda", "cpu"),
                 help="auto: GPU if one works, else CPU; gpu: stop if none works")
 ap.add_argument("--track", action="store_true", help="write the on-screen port positions and the timing to DIR/track.json")
+ap.add_argument("--cad", default="", help="part meshes of the real device (.npz); without it the model drawn below is used")
+ap.add_argument("--open", type=float, default=-1, help="debug: how far the device is taken apart, 0..1")
 ap.add_argument("--blend", default="")
 ap.add_argument("--cam", default="", help="debug: azimuth,elevation,distance,tx,ty,tz[,lens] (deg, mm)")
 args = ap.parse_args()
@@ -48,9 +50,9 @@ TOUR = [("wide",       2.0, -35, 32, 1500, (0, 0, 64)),
         ("traffic",    1.5, 135, 26, 1080, (110, 0, 123)),
         ("rear",       2.0, 180, 16,  900, (82, 0, 111)),
         ("amr",        1.5, 225, 26, 1080, (110, 0, 123)),
-        ("fins",       2.0, 258, 16, 1000, (40, 0, 105)),
         ("top",        2.0, 270, 56,  680, (0, 0, 236)),
-        ("inspection", 1.5, 315, 26, 1080, (110, 0, 123))]
+        ("inspection", 1.5, 315, 26, 1080, (110, 0, 123)),
+        ("open",       3.0, 322, 24, 1430, (0, 26, 158))]      # the device comes apart here
 def build_tour():
     """[(arrive, leave, next arrival, stop, next stop)] in seconds, and the total length"""
     out, t = [], 0.0
@@ -99,6 +101,12 @@ M = dict(
     can=mat("elcap", (0.68, 0.70, 0.73), metal=0.9, rough=0.25),
     choke=mat("choke", (0.10, 0.105, 0.115), rough=0.55),
     ceramic=mat("package", (0.70, 0.735, 0.77), rough=0.42),
+    # inside of the ARK-1252
+    pcb=mat("ark_pcb", (0.006, 0.045, 0.022), rough=0.42, spec=0.4),
+    cpu=mat("cpu", (0.62, 0.64, 0.67), metal=0.9, rough=0.22),
+    die=mat("die", (0.10, 0.11, 0.14), metal=0.8, rough=0.12),
+    brass=mat("brass", (0.80, 0.58, 0.28), metal=1.0, rough=0.3),
+    heatpad=mat("heatpad", (0.55, 0.57, 0.60), metal=0.9, rough=0.35),
     # ARK-1252
     ark=mat("ark_black", (0.018, 0.0185, 0.020), metal=0.35, rough=0.42),
     arkfin=mat("ark_fin", (0.030, 0.031, 0.033), metal=0.75, rough=0.36),
@@ -521,113 +529,227 @@ ARK_S = 1.17                                                     # stylised: lar
 ark = empty("ARK-1252", (0, -70.5 * ARK_S, DZ), scale=ARK_S)     # x -30..30, y 0 (front)..141, z 0..173
 def fp(u, v):
     return u - 30.0, 173.0 - v
-a = Geo()
-a.box((-7.4, 73.9, 86.5), (44.6, 118.2, 172), "ark", b=0.6)       # electronics housing
-a.box((0, 136.8, 86.5), (60, 8.4, 173), "ark", b=0.9)            # rear end of the heat sink
-for i in range(23):                                              # fins, right-hand side only
-    a.box((22.5, 19.0 + i * 4.95, 86.5), (15, 2.1, 172), "arkfin", b=0.35)
-a.box((14.0, 74, 86.5), (3, 118, 172.4), "arkfin")
-# silver machined edges and the brushed side strip with the logo
-a.box((30.1, 7.7, 86.5), (0.5, 14.4, 172), "silver", b=0.12)
-for c, s in (((0, 0.5, 172.6), (60, 1.2, 0.9)), ((0, 0.5, 0.4), (60, 1.2, 0.9)),
-             ((-29.7, 0.5, 86.5), (0.8, 1.2, 173)), ((29.7, 0.5, 86.5), (0.9, 1.2, 173)),
-             ((0, 7.5, 172.95), (59.4, 14.2, 0.35)), ((-29.95, 7.5, 86.5), (0.3, 14.6, 172))):
-    a.box(c, s, "silver")
-a.box((30.38, 8.3, fp(0, 24)[1]), (0.12, 7.4, 36), "logo")
-SIDE = Matrix(((0, 0, 1, 0), (0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))      # reads downwards on the +X face
-text("ADVANTECH", 5.9, "white", T(30.5, 8.3, fp(0, 24)[1]) @ SIDE, ark, spacing=0.98)
-text("ARK-1252", 6.6, "black", T(30.5, 8.3, fp(0, 61.5)[1]) @ SIDE, ark)
-
-# front bezel with real openings
 LANV = (60.7, 84.8, 108.6)
-OPEN = []
-for v in LANV:
-    OPEN += [(11.1, v, 9.0, 12.4), (22.2, v, 5.9, 13.0), (31.0, v, 5.9, 13.0)]
-OPEN += [(22.2, 130.2, 5.9, 13.0), (31.6, 130.2, 3.2, 9.0), (19.9, 152.0, 5.4, 16.2), (31.6, 152.0, 6.0, 15.2)]
-bez = Geo().box((0, 7.6, 86.5), (59.6, 14.4, 172.4), "ark").build("bezel", ark, smooth=False)[0]
-fr = Geo()
-for v in LANV:
-    x, z = fp(19.8, v); fr.box((x, 0.2, z), (30.2, 0.9, 17.2), "portmetal")
-for u, v, w, h in OPEN[-4:]:
-    if w != 3.2:
-        x, z = fp(u, v); fr.box((x, 0.2, z), (w + 2.0, 0.9, h + 2.0), "portmetal")
-frames = fr.build("port_frames", ark, smooth=False)[0]
-cut = Geo()
-for u, v, w, h in OPEN:
-    x, z = fp(u, v); cut.box((x, 4.0, z), (w, 12.0, h), "black")
-cutter = cut.build("cutter", ark, smooth=False)[0]; cutter.hide_render = True; cutter.hide_viewport = False
-cutter.data.materials.clear(); cutter.data.materials.append(M["black"])
-for ob in (bez, frames):
-    bo = ob.modifiers.new("ports", "BOOLEAN"); bo.object = cutter; bo.solver = "EXACT"; bo.use_self = True
-    bo.material_mode = "TRANSFER"
-for u, v, w, h in OPEN:                                          # connector tongues / contacts
-    x, z = fp(u, v)
-    if w == 9.0:
-        a.box((x + 1.5, 7.5, z), (5.0, 6.0, 11), "portmetal")
-        for k in range(8):
-            a.box((x - 3.7, 5.5, z - 3.6 + k * 1.02), (0.7, 7, 0.4), "gold")
-        for dz, m in ((5.2, "ledg"), (-5.2, "leda")):
-            a.box((fp(5.9, 0)[0], -0.2, z + dz), (1.5, 0.5, 2.6), m)
-    else:
-        blue_ = (u, v) in ((31.0, LANV[2]), (22.2, 130.2))
-        a.box((x - (1.1 if w == 5.9 else 0), 6.2, z), (1.9 if w == 5.9 else 1.0, 9.5, h - 2.4),
-              "usbblue" if blue_ else "dark")
-a.box((fp(41.8, 0)[0], 0.32, 86.5), (0.35, 0.2, 168), "black")   # panel seam
-x, z = fp(31.6, 13.4)
-a.cyl((x, -0.4, z), 4.6, 1.6, "black", "Y", n=32); a.cyl((x, -1.3, z), 3.4, 0.6, "dark", "Y", n=32)
-a.cyl((x, -1.65, z), 1.2, 0.3, "pwr", "Y", n=20)
-for v, m in ((26.8, "jackg"), (40.8, "jackp")):
-    x, z = fp(28.4, v); a.cyl((x, -1.4, z), 3.7, 3.6, m, "Y", n=28); a.cyl((x, -3.25, z), 1.8, 0.2, "black", "Y", n=20)
-for v in (9.8, 139.0):
-    x, z = fp(9.8, v); a.cyl((x, 0.25, z), 3.1, 0.5, "black", "Y", n=24)
+SIDE = Matrix(((0, 0, 1, 0), (0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))      # reads downwards on the +X face
+PART = {}                                                        # groups that come apart, see explode()
+def part(k):
+    if k not in PART:
+        PART[k] = empty("part_" + k, parent=ark)
+    return PART[k]
 
-def de9(gg, X):
-    """DE-9 in its own frame: long axis along X, facing +Z"""
-    gg.prism(rrect(31, 12.5, 3), 0, 0.9, "portmetal", X=X)
-    D = [(-8.6, 4.1), (8.6, 4.1), (7.2, -4.1), (-7.2, -4.1)]
-    gg.prism(D, 0.9, 5.2, "portmetal", X=X); gg.prism([(p * 0.88, q * 0.8) for p, q in D], 5.2, 5.35, "black", X=X)
-    for k in range(5):
-        gg.cyl((-5.5 + k * 2.75, 1.4, 5.4), 0.55, 0.4, "gold", n=8, X=X)
+def din_clip(a):
+    a.box((0, 142.2, 92), (42, 2.4, 48.5), "alu", b=0.3)
+    a.box((0, 145.6, 113.5), (42, 5.6, 2.2), "alu", b=0.3); a.box((0, 148.2, 110.6), (42, 1.8, 7), "alu", b=0.3)
+    a.box((0, 146.0, 70.4), (42, 6.4, 2.0), "alu", b=0.3)
+    for x, z in ((-8, 96), (8, 96), (0, 88)):
+        a.cyl((x, 143.7, z), 2.6, 0.8, "tin", "Y", n=20)
+
+def cad_model(path):
+    """the real device: meshes named <group>_<number>, already in the frame of ark"""
+    d = np.load(path); names = [str(q) for q in d["materials"]]
+    for k in sorted(q[:-2] for q in d.files if q.endswith("_v")):
+        V, F, mi = d[k + "_v"], d[k + "_f"], d[k + "_m"]
+        me = bpy.data.meshes.new(k); me.vertices.add(len(V)); me.vertices.foreach_set("co", (V * S).astype(np.float32).ravel())
+        me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.ravel())
+        me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, F.size, 3, dtype=np.int32))
+        used = np.unique(mi)
+        for q in used:
+            me.materials.append(M[names[q]])
+        me.update(calc_edges=True); me.polygons.foreach_set("material_index", np.searchsorted(used, mi).astype(np.int32))
+        me.validate(); me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(28))
+        ob = bpy.data.objects.new("cad_" + k, me); sc.collection.objects.link(ob); ob.parent = part(k.rsplit("_", 1)[0])
+    din = Geo(); din_clip(din); din.build("din_clip", part("clip"))      # from the drawing: the CAD file leaves it out
+
+# how far every group travels when the device is taken apart (mm: right, back, up)
+MOVE = dict(heatsink=(92, 0, 0), clip=(92, 0, 0), screw_rear=(92, 16, 0), standoff=(92, 0, 0), strip=(20, -78, 0), front=(-16, -62, 0),
+            left=(-92, 0, 0), top=(0, 0, 42), screw_top=(0, 0, 53), cable=(-26, 0, 24), screw_bottom=(0, -62, -26), rivet=(0, 0, -30),
+            spring=(-34, 0, 0), board=(0, 0, 0))
+LIFT = 46                                                        # the opened device floats above the board (mm)
+CPU = [float(q) for q in np.load(args.cad)["cpu"]] if args.cad else None      # where the processor touches the heat sink (mm)
+HOT = []                                                         # sockets that follow the heat, 0..1
+def hot(name, body):
+    """a copy of a material that can glow; body(nodes, link, position, heat) returns the emission strength socket"""
+    m = M[name] = M[name].copy(); nt = m.node_tree; nd, lk = nt.nodes, nt.links.new
+    heat = nd.new("ShaderNodeValue"); heat.outputs[0].default_value = 0.0; HOT.append(heat.outputs[0]); animate(heat.outputs[0], "default_value")
+    pos = nd.new("ShaderNodeSeparateXYZ"); lk(nd.new("ShaderNodeTexCoord").outputs["Object"], pos.inputs[0])
+    b = nd["Principled BSDF"].inputs; b["Emission Color"].default_value = (1.0, 0.20, 0.025, 1)
+    def op(kind, *a):
+        n = nd.new("ShaderNodeMath"); n.operation = kind
+        for q, v in enumerate(a):
+            if isinstance(v, (int, float)):
+                n.inputs[q].default_value = v
+            else:
+                lk(v, n.inputs[q])
+        return n.outputs[0]
+    lk(body(op, pos.outputs, heat.outputs[0]), b["Emission Strength"])
+
+def spread(op, p, h):
+    """heat in the aluminum: starts at the processor, reaches further as it warms up, weaker towards the fin tips"""
+    dy, dz = op("SUBTRACT", p[1], CPU[1] * S), op("SUBTRACT", p[2], CPU[2] * S)
+    d = op("SQRT", op("ADD", op("MULTIPLY", dy, dy), op("MULTIPLY", dz, dz)))
+    r = op("DIVIDE", d, op("MULTIPLY_ADD", h, 0.50, 0.06))
+    tip = op("SUBTRACT", 1.0, op("MULTIPLY", op("SUBTRACT", p[0], 0.10), 2.2))
+    return op("MULTIPLY", op("MULTIPLY", op("EXPONENT", op("MULTIPLY", op("MULTIPLY", r, r), -1.0)), op("MAXIMUM", tip, 0.35)), op("MULTIPLY", h, 0.75))
+
+def heat_flow():
+    """streaks from the processor to the heat sink while the two are apart"""
+    m = bpy.data.materials.new("heat_flow"); m.use_nodes = True; nt = m.node_tree; nd, lk = nt.nodes, nt.links.new
+    b = nd["Principled BSDF"].inputs; b["Base Color"].default_value = (1, 0.3, 0.05, 1); b["Emission Color"].default_value = (1.0, 0.27, 0.035, 1)
+    heat = nd.new("ShaderNodeValue"); HOT.append(heat.outputs[0]); animate(heat.outputs[0], "default_value")
+    run = nd.new("ShaderNodeValue"); animate(run.outputs[0], "default_value"); ANIM.append(lambda t: setattr(run.outputs[0], "default_value", t * 16))
+    pos = nd.new("ShaderNodeSeparateXYZ"); lk(nd.new("ShaderNodeTexCoord").outputs["Object"], pos.inputs[0])
+    def op(kind, *a):
+        n = nd.new("ShaderNodeMath"); n.operation = kind
+        for q, v in enumerate(a):
+            if isinstance(v, (int, float)):
+                n.inputs[q].default_value = v
+            else:
+                lk(v, n.inputs[q])
+        return n.outputs[0]
+    ph = op("FRACT", op("SUBTRACT", op("ADD", op("DIVIDE", pos.outputs[0], 0.30), op("MULTIPLY", pos.outputs[1], 3.7)), run.outputs[0]))
+    a = op("MULTIPLY", op("POWER", ph, 2.2), heat.outputs[0])
+    lk(a, b["Alpha"]); lk(op("MULTIPLY", a, 5.0), b["Emission Strength"]); M["flow"] = m
+    gg = Geo(); x0, x1 = CPU[0] + 2, CPU[0] + MOVE["heatsink"][0] - 3
+    for y in (-13, -4.4, 4.4, 13):
+        for z in (-8.5, 0, 8.5):
+            gg.cyl(((x0 + x1) / 2, CPU[1] + y, CPU[2] + z), 0.75, x1 - x0, "flow", "X", n=10)
+    obs = gg.build("heat_flow", part("flow"))
+    for ob in obs:                                               # hidden unless the device is open
+        animate(ob, "hide_render"); FLOW.append(ob)
+FLOW = []
+
+def openness(f):
+    """(how far the device is apart, how warm it is), both 0..1, in frame f"""
+    s_ = (f / N % 1.0) * TOTAL; t0, go = next((l[0], l[1]) for l in LEGS if l[3][0] == "open")
+    return (smooth((s_ - t0 + 1.15) / 1.5) * (1 - smooth((s_ - go + 0.1) / 1.5)),
+            smooth((s_ - t0 - 0.1) / 1.5) * (1 - smooth((s_ - go - 0.3) / 1.6)))
+def explode(e, h):
+    ark.location.z = (DZ + LIFT * e) * S
+    for k, ob in PART.items():
+        ob.location = Vector(MOVE.get(k, (0, 0, 0))) * e * S
+    for q in HOT:
+        q.default_value = h
+    for ob in FLOW:
+        ob.hide_render = e < 0.97 or h < 0.01
+
+def drawn_model():
+    global bez, frames, cutter
+    a = Geo()
+    a.box((-7.4, 73.9, 86.5), (44.6, 118.2, 172), "ark", b=0.6)       # electronics housing
+    a.box((0, 136.8, 86.5), (60, 8.4, 173), "ark", b=0.9)            # rear end of the heat sink
+    for i in range(23):                                              # fins, right-hand side only
+        a.box((22.5, 19.0 + i * 4.95, 86.5), (15, 2.1, 172), "arkfin", b=0.35)
+    a.box((14.0, 74, 86.5), (3, 118, 172.4), "arkfin")
+    # silver machined edges and the brushed side strip with the logo
+    a.box((30.1, 7.7, 86.5), (0.5, 14.4, 172), "silver", b=0.12)
+    for c, s in (((0, 0.5, 172.6), (60, 1.2, 0.9)), ((0, 0.5, 0.4), (60, 1.2, 0.9)),
+                 ((-29.7, 0.5, 86.5), (0.8, 1.2, 173)), ((29.7, 0.5, 86.5), (0.9, 1.2, 173)),
+                 ((0, 7.5, 172.95), (59.4, 14.2, 0.35)), ((-29.95, 7.5, 86.5), (0.3, 14.6, 172))):
+        a.box(c, s, "silver")
+    a.box((30.38, 8.3, fp(0, 24)[1]), (0.12, 7.4, 36), "logo")
+    text("ADVANTECH", 5.9, "white", T(30.5, 8.3, fp(0, 24)[1]) @ SIDE, ark, spacing=0.98)
+    text("ARK-1252", 6.6, "black", T(30.5, 8.3, fp(0, 61.5)[1]) @ SIDE, ark)
+
+    # front bezel with real openings
+    OPEN = []
+    for v in LANV:
+        OPEN += [(11.1, v, 9.0, 12.4), (22.2, v, 5.9, 13.0), (31.0, v, 5.9, 13.0)]
+    OPEN += [(22.2, 130.2, 5.9, 13.0), (31.6, 130.2, 3.2, 9.0), (19.9, 152.0, 5.4, 16.2), (31.6, 152.0, 6.0, 15.2)]
+    bez = Geo().box((0, 7.6, 86.5), (59.6, 14.4, 172.4), "ark").build("bezel", ark, smooth=False)[0]
+    fr = Geo()
+    for v in LANV:
+        x, z = fp(19.8, v); fr.box((x, 0.2, z), (30.2, 0.9, 17.2), "portmetal")
+    for u, v, w, h in OPEN[-4:]:
+        if w != 3.2:
+            x, z = fp(u, v); fr.box((x, 0.2, z), (w + 2.0, 0.9, h + 2.0), "portmetal")
+    frames = fr.build("port_frames", ark, smooth=False)[0]
+    cut = Geo()
+    for u, v, w, h in OPEN:
+        x, z = fp(u, v); cut.box((x, 4.0, z), (w, 12.0, h), "black")
+    cutter = cut.build("cutter", ark, smooth=False)[0]; cutter.hide_render = True; cutter.hide_viewport = False
+    cutter.data.materials.clear(); cutter.data.materials.append(M["black"])
+    for ob in (bez, frames):
+        bo = ob.modifiers.new("ports", "BOOLEAN"); bo.object = cutter; bo.solver = "EXACT"; bo.use_self = True
+        bo.material_mode = "TRANSFER"
+    for u, v, w, h in OPEN:                                          # connector tongues / contacts
+        x, z = fp(u, v)
+        if w == 9.0:
+            a.box((x + 1.5, 7.5, z), (5.0, 6.0, 11), "portmetal")
+            for k in range(8):
+                a.box((x - 3.7, 5.5, z - 3.6 + k * 1.02), (0.7, 7, 0.4), "gold")
+            for dz, m in ((5.2, "ledg"), (-5.2, "leda")):
+                a.box((fp(5.9, 0)[0], -0.2, z + dz), (1.5, 0.5, 2.6), m)
+        else:
+            blue_ = (u, v) in ((31.0, LANV[2]), (22.2, 130.2))
+            a.box((x - (1.1 if w == 5.9 else 0), 6.2, z), (1.9 if w == 5.9 else 1.0, 9.5, h - 2.4),
+                  "usbblue" if blue_ else "dark")
+    a.box((fp(41.8, 0)[0], 0.32, 86.5), (0.35, 0.2, 168), "black")   # panel seam
+    x, z = fp(31.6, 13.4)
+    a.cyl((x, -0.4, z), 4.6, 1.6, "black", "Y", n=32); a.cyl((x, -1.3, z), 3.4, 0.6, "dark", "Y", n=32)
+    a.cyl((x, -1.65, z), 1.2, 0.3, "pwr", "Y", n=20)
+    for v, m in ((26.8, "jackg"), (40.8, "jackp")):
+        x, z = fp(28.4, v); a.cyl((x, -1.4, z), 3.7, 3.6, m, "Y", n=28); a.cyl((x, -3.25, z), 1.8, 0.2, "black", "Y", n=20)
+    for v in (9.8, 139.0):
+        x, z = fp(9.8, v); a.cyl((x, 0.25, z), 3.1, 0.5, "black", "Y", n=24)
+
+    def de9(gg, X):
+        """DE-9 in its own frame: long axis along X, facing +Z"""
+        gg.prism(rrect(31, 12.5, 3), 0, 0.9, "portmetal", X=X)
+        D = [(-8.6, 4.1), (8.6, 4.1), (7.2, -4.1), (-7.2, -4.1)]
+        gg.prism(D, 0.9, 5.2, "portmetal", X=X); gg.prism([(p * 0.88, q * 0.8) for p, q in D], 5.2, 5.35, "black", X=X)
+        for k in range(5):
+            gg.cyl((-5.5 + k * 2.75, 1.4, 5.4), 0.55, 0.4, "gold", n=8, X=X)
+        for k in range(4):
+            gg.cyl((-4.1 + k * 2.75, -1.4, 5.4), 0.55, 0.4, "gold", n=8, X=X)
+        for q in (-12.5, 12.5):
+            gg.cyl((q, 0, 2.9), 2.6, 4.2, "portmetal", n=6, X=X)
+    x, z = fp(9.8, 33.9)
+    FRONT = Matrix(((0, 1, 0, 0), (0, 0, -1, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))    # local +Z -> -Y, local X -> -Z
+    de9(a, T(x, 0.3, z) @ FRONT)
+    # top panel: DC in, COM1-4, switch
+    a.box((-10, 78, 173.05), (39.6, 125, 0.3), "ark", b=0.1)
+    for u in (10.6, 28.6):
+        for d in (51.9, 86.9):
+            de9(a, T(u - 30, d, 173.1) @ Rz(90))
+    a.box((0.8, 118.9, 175.6), (9, 26, 5), "black", b=0.4)
+    for k in (-1, 0, 1):
+        a.box((0.8, 118.9 + k * 5.1, 178.12), (5, 3.6, 0.1), "tin")
+    a.box((1.0, 26.5, 174.6), (9, 12.5, 3), "black", b=0.3)
     for k in range(4):
-        gg.cyl((-4.1 + k * 2.75, -1.4, 5.4), 0.55, 0.4, "gold", n=8, X=X)
-    for q in (-12.5, 12.5):
-        gg.cyl((q, 0, 2.9), 2.6, 4.2, "portmetal", n=6, X=X)
-x, z = fp(9.8, 33.9)
-FRONT = Matrix(((0, 1, 0, 0), (0, 0, -1, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))    # local +Z -> -Y, local X -> -Z
-de9(a, T(x, 0.3, z) @ FRONT)
-# top panel: DC in, COM1-4, switch
-a.box((-10, 78, 173.05), (39.6, 125, 0.3), "ark", b=0.1)
-for u in (10.6, 28.6):
-    for d in (51.9, 86.9):
-        de9(a, T(u - 30, d, 173.1) @ Rz(90))
-a.box((0.8, 118.9, 175.6), (9, 26, 5), "black", b=0.4)
-for k in (-1, 0, 1):
-    a.box((0.8, 118.9 + k * 5.1, 178.12), (5, 3.6, 0.1), "tin")
-a.box((1.0, 26.5, 174.6), (9, 12.5, 3), "black", b=0.3)
-for k in range(4):
-    a.box((1.0, 22 + k * 3, 176.15), (4, 1.9, 0.12), "tin")
-for d in (7.4, 26.0, 130.0):
-    a.cyl((-24, d, 173.35), 2.6, 0.5, "tin", n=20)
-UP = Rz(90)
-text("COM", 3.2, "white", T(-10.6, 69.4, 173.3) @ UP, ark, font=FONT_M)
-text("DC IN 12-28V", 2.6, "white", T(8.6, 118.9, 173.3) @ UP, ark, font=FONT_M)
-# rear: DIN-rail clip and screws; left: flat cover with screws
-a.box((0, 142.2, 92), (42, 2.4, 48.5), "alu", b=0.3)
-a.box((0, 145.6, 113.5), (42, 5.6, 2.2), "alu", b=0.3); a.box((0, 148.2, 110.6), (42, 1.8, 7), "alu", b=0.3)
-a.box((0, 146.0, 70.4), (42, 6.4, 2.0), "alu", b=0.3)
-for x, z in ((-8, 96), (8, 96), (0, 88)):
-    a.cyl((x, 143.7, z), 2.6, 0.8, "tin", "Y", n=20)
-for z in (8, 165):
-    a.cyl((-24, 141.2, z), 2.6, 0.5, "tin", "Y", n=20)
-for y in (24, 130):
-    for z in (10, 163):
-        a.cyl((-30.1, y, z), 2.6, 0.5, "tin", "X", n=20)
-a.build("ark", ark)
+        a.box((1.0, 22 + k * 3, 176.15), (4, 1.9, 0.12), "tin")
+    for d in (7.4, 26.0, 130.0):
+        a.cyl((-24, d, 173.35), 2.6, 0.5, "tin", n=20)
+    UP = Rz(90)
+    text("COM", 3.2, "white", T(-10.6, 69.4, 173.3) @ UP, ark, font=FONT_M)
+    text("DC IN 12-28V", 2.6, "white", T(8.6, 118.9, 173.3) @ UP, ark, font=FONT_M)
+    # rear: DIN-rail clip and screws; left: flat cover with screws
+    a.box((0, 142.2, 92), (42, 2.4, 48.5), "alu", b=0.3)
+    a.box((0, 145.6, 113.5), (42, 5.6, 2.2), "alu", b=0.3); a.box((0, 148.2, 110.6), (42, 1.8, 7), "alu", b=0.3)
+    a.box((0, 146.0, 70.4), (42, 6.4, 2.0), "alu", b=0.3)
+    for x, z in ((-8, 96), (8, 96), (0, 88)):
+        a.cyl((x, 143.7, z), 2.6, 0.8, "tin", "Y", n=20)
+    for z in (8, 165):
+        a.cyl((-24, 141.2, z), 2.6, 0.5, "tin", "Y", n=20)
+    for y in (24, 130):
+        for z in (10, 163):
+            a.cyl((-30.1, y, z), 2.6, 0.5, "tin", "X", n=20)
+    a.build("ark", ark)
+
+if args.cad:
+    hot("arkfin", spread); hot("heatpad", spread)
+    hot("cpu", lambda op, p, h: op("MULTIPLY", h, 2.4)); heat_flow()
+    cad_model(args.cad)
+    animate(ark, "location")
+    for q in PART.values():
+        animate(q, "location")
+else:
+    drawn_model()
 DOWN = Matrix(((0, 1, 0, 0), (0, 0, -1, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))      # front print, reads downwards
-for lbl, u, v in (("DIO", 18.6, 33.9), ("USB 1/2", 36.8, LANV[0]), ("USB 3/4", 36.8, LANV[1]), ("USB 5/6", 36.8, LANV[2]),
-                  ("USB 7", 26.9, 130.2), ("Type-C", 36.8, 130.2), ("DP", 25.4, 152.0), ("HDMI", 37.2, 152.0),
+side = 1.6 if args.cad else 0.0                                  # the real port frames are a little wider
+for lbl, u, v in (("DIO", 18.6, 33.9), ("USB 1/2", 36.8 + side, LANV[0]), ("USB 3/4", 36.8 + side, LANV[1]), ("USB 5/6", 36.8 + side, LANV[2]),
+                  ("USB 7", 26.9, 130.2), ("Type-C", 36.8 + side, 130.2), ("DP", 25.4, 152.0), ("HDMI", 37.2 + side, 152.0),
                   ("LAN", 2.6, LANV[1])):
-    x, z = fp(u, v); text(lbl, 2.6, "white", T(x, 0.2, z) @ DOWN, ark, font=FONT_M)
+    x, z = fp(u, v); text(lbl, 2.6, "white", T(x, -0.12 if args.cad else 0.2, z) @ DOWN, part("front"), font=FONT_M)
 
 # ================================================================ scene props
 def person(gg, x, y, rz, top="blue", hat="yellow", s=1.0):
@@ -1020,6 +1142,8 @@ if not args.still:                                     # start one frame early s
         fn((-2 / N * CYCLES) % 1.0)
 for f in want:
     camera(f); t = f / N * CYCLES
+    if args.cad:
+        explode(*((args.open, args.open) if args.open >= 0 else openness(f)))
     for fn in ANIM:
         fn(t % 1.0)
     for ob, y, o in amrs:                              # the AMRs keep turning the same way
@@ -1060,15 +1184,16 @@ if args.track:                                         # timing, and corners of 
         display=[front(31.6, 152.0, 7.6, 16.8), front(19.9, 152.0, 7.0, 17.8), typec],
         dio=[front(9.8, 33.9, 13.5, 32, -1.0)],
         com=[top(u - 30, d, 13.5, 32, 174.2) for d in (51.9, 86.9) for u in (10.6, 28.6)],
-        dc=[top(0.8, 118.9, 9.6, 26.6, 178.2)],
+        dc=[top(3.1, 119.0, 12.8, 25.6, 173.2) if args.cad else top(0.8, 118.9, 9.6, 26.6, 178.2)],
         din=[[(x, 143.6, z) for x, z in ((21, 67.7), (-21, 67.7), (-21, 116.3), (21, 116.3))]],
         fins=[[(30, y, z) for y, z in ((18, 1), (129, 1), (129, 172), (18, 172))]])
     track = {k: [] for k in PORTS}
     track.update(fps=FPS, frames=N, stops={l[3][0]: [round(l[0], 4), round(l[1], 4)] for l in LEGS})
     print(f"{TOTAL:.1f} s, {N} frames, stops: " + ", ".join(f"{l[3][0]} {l[0]:.1f}-{l[1]:.1f}" for l in LEGS))
     for f in range(N):
-        sc.frame_set(f); X = ark.matrix_world
+        sc.frame_set(f)
         for k, quads in PORTS.items():
+            X = PART["heatsink"].matrix_world if k == "fins" and "heatsink" in PART else ark.matrix_world
             pts = [[world_to_camera_view(sc, cam, X @ (Vector(c_) * S)) for c_ in q] for q in quads]
             track[k].append([[(round(p.x, 5), round(1 - p.y, 5)) for p in q] for q in pts])
     json.dump(track, open(f"{args.out}/track.json", "w")); sys.exit(0)

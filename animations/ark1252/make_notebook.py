@@ -29,7 +29,7 @@ CELLS = [("markdown", """# ARK-1252 旋轉展示影片：Kaggle GPU 渲染
 **完成後的檔案**：`ark1252_showcase.mp4`（正式版）、`ark1252_showcase_clean.mp4`（無文字）、`ark1252_showcase_cover.png`（封面）。
 """),
 ("code", """# 1. 設定
-PACE    = 1.0       # 每一站停留時間的倍數：1.0 約 40 秒，1.2 約 44 秒
+PACE    = 1.0       # 每一站停留時間的倍數：1.0 約 41 秒，1.2 約 46 秒
 FPS     = 60
 SAMPLES = 64        # 越高越乾淨，也越慢
 RES     = "1080x1080"
