@@ -8,6 +8,7 @@ running along the traces. The view turns 360 degrees and loops seamlessly.
     python showcase.py --out DIR --still 0 --samples 32 --res 1080x1080
     python showcase.py --out DIR --plate --samples 64          # empty backdrop, once
     python showcase.py --out DIR --frames 0-287 --samples 16   # only the moving region
+    python showcase.py --out DIR --track                       # port positions for the I/O callouts
     python showcase_overlay.py --frames DIR --out ark1252_showcase.mp4
 
 Everything is modelled in millimetres (1 Blender unit = 100 mm). The ARK-1252 body
@@ -28,6 +29,7 @@ ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--res", default="1080x1080")
 ap.add_argument("--seconds", type=float, default=12.0)
 ap.add_argument("--plate", action="store_true", help="render the empty backdrop to DIR/plate.png")
+ap.add_argument("--track", action="store_true", help="write the on-screen port positions to DIR/track.json")
 ap.add_argument("--blend", default="")
 ap.add_argument("--cam", default="", help="debug: azimuth,elevation,distance,tx,ty,tz[,lens] (deg, mm)")
 args = ap.parse_args()
@@ -1028,6 +1030,30 @@ if args.plate:
             ob.hide_render = True
     sc.frame_set(0); r.filepath = f"{args.out}/plate.png"; bpy.ops.render.render(write_still=True)
     sys.exit(0)
+if args.track:                                         # corners of every port, per frame, for the I/O callouts
+    import json
+    from bpy_extras.object_utils import world_to_camera_view
+    def front(u, v, w_, h_, y=-0.3):
+        x, z = fp(u, v); return [(x + i * w_ / 2, y, z + j * h_ / 2) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    def top(x, d, w_, h_, z):
+        return [(x + i * w_ / 2, d + j * h_ / 2, z) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    typec = front(31.6, 130.2, 4.6, 10.4)
+    PORTS = dict(
+        lan=[front(11.1, v, 10.4, 13.8) for v in LANV],
+        usb=[front(u, v, 7.4, 14.4) for v in LANV for u in (22.2, 31.0)] + [front(22.2, 130.2, 7.4, 14.4), typec],
+        display=[front(31.6, 152.0, 7.6, 16.8), front(19.9, 152.0, 7.0, 17.8), typec],
+        dio=[front(9.8, 33.9, 13.5, 32, -1.0)],
+        com=[top(u - 30, d, 13.5, 32, 174.2) for d in (51.9, 86.9) for u in (10.6, 28.6)],
+        dc=[top(0.8, 118.9, 9.6, 26.6, 178.2)],
+        din=[[(x, 143.6, z) for x, z in ((21, 67.7), (-21, 67.7), (-21, 116.3), (21, 116.3))]],
+        fins=[[(30, y, z) for y, z in ((18, 1), (129, 1), (129, 172), (18, 172))]])
+    track = {k: [] for k in PORTS}
+    for f in range(N):
+        sc.frame_set(f); X = ark.matrix_world
+        for k, quads in PORTS.items():
+            pts = [[world_to_camera_view(sc, cam, X @ (Vector(c_) * S)) for c_ in q] for q in quads]
+            track[k].append([[(round(p.x, 5), round(1 - p.y, 5)) for p in q] for q in pts])
+    json.dump(track, open(f"{args.out}/track.json", "w")); sys.exit(0)
 if args.blend:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.blend))
 if args.still:
