@@ -8,14 +8,16 @@ DIR holds the frames f_*.png and track.json, both written by showcase.py.
 """
 import argparse, glob, json, multiprocessing, os, re, shutil, subprocess
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--frames", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--clean", action="store_true", help="no text or callouts")
+ap.add_argument("--master", action="store_true", help="with --clean: nearly lossless, to add the text and encode later")
 ap.add_argument("--still", type=int, default=-1, help="write one composited frame (frame number) as an image")
 ap.add_argument("--crf", type=int, default=16)
+ap.add_argument("--corner", choices=("left", "right"), default="right", help="bottom corner for the logo")
 ap.add_argument("--span", default="", help="A-B: encode only these frames, as one part of the video")
 args = ap.parse_args()
 
@@ -23,6 +25,7 @@ NAVY, SLATE, ACCENT = (8, 34, 84), (50, 67, 96), (0, 98, 184)
 # Facts come from the ARK-1252 datasheet dated 12-Jun-2026 (marked Preliminary); Intel 18A from Intel's launch of Core Series 3.
 TITLE, SUB = "ARK-1252", "Intel\u00ae Core\u2122 Series 3 DIN-rail fanless box PC"
 HERO = ("Up to", "41", "TOPS", "AI performance (INT8)")     # top right
+LOGO = (224, 56)                                            # width, distance from the bottom edge
 # Callouts: stop in TOUR (showcase.py), seconds after arriving, seconds after leaving (negative: before),
 # side of the screen, baseline y, ports in track.json, port and edge the line points at (0 bottom, 1 right,
 # 2 top, 3 left for upright ports), count or None, label, detail lines. Without ports there is no line.
@@ -70,6 +73,18 @@ def draw_title(d):
     d.text((x, 118 * k), HERO[0], font=small, fill=SLATE, anchor="rs")
     d.text((W - 63 * k, 160 * k), HERO[3], font=small, fill=SLATE, anchor="rs")
 title = layer(draw_title)
+
+def draw_logo():
+    """the company logo in a bottom corner, unchanged, on a soft shadow so that it also stands out on the blue board"""
+    im = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "advantech_logo.png")).convert("RGB")
+    w = round(LOGO[0] * k); h = round(w * im.height / im.width); x = round(62 * k) if args.corner == "left" else W - round(62 * k) - w; y = H - round(LOGO[1] * k) - h
+    shade = Image.new("L", (W, H), 0); ImageDraw.Draw(shade).rectangle((x, y + 3 * k, x + w, y + h + 3 * k), fill=90)
+    shade = np.asarray(shade.filter(ImageFilter.GaussianBlur(9 * k))).astype(np.float32)[..., None] / 255
+    a = np.zeros((H, W, 1), np.float32); a[y:y + h, x:x + w] = 1
+    rgb = np.zeros((H, W, 3), np.float32); rgb[y:y + h, x:x + w] = np.asarray(im.resize((w, h), Image.LANCZOS))
+    return rgb, a, shade * (1 - a)
+
+logo = draw_logo()
 
 def ease(x):
     x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
@@ -132,6 +147,7 @@ def frame(n):
     if not args.clean:
         f = number[n]
         im = im * (1 - title[1]) + title[0] * title[1]
+        im = im * (1 - logo[2]) * (1 - logo[1]) + logo[0] * logo[1]
         c = callouts(f)
         if c:
             im = im * (1 - c[1]) + c[0]
@@ -150,8 +166,9 @@ else:
     a, b = (int(q) for q in args.span.split("-")) if args.span else (0, TOTAL - 1)
     if number != list(range(a, b + 1, step)):
         raise SystemExit(f"frames are missing: found {len(number)}, expected {len(range(a, b + 1, step))}")
+    coding = ["medium", "-crf", "6", "-pix_fmt", "yuv444p"] if args.master else ["slow", "-crf", str(args.crf), "-pix_fmt", "yuv420p"]
     p = subprocess.Popen([ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS / step),
-                          "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", str(args.crf), "-pix_fmt", "yuv420p",
+                          "-i", "-", "-c:v", "libx264", "-preset", *coding,
                           "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-vf", "scale=out_color_matrix=bt709",
                           "-movflags", "+faststart", args.out], stdin=subprocess.PIPE)
     with multiprocessing.get_context("fork").Pool() as pool:

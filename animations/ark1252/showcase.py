@@ -560,6 +560,8 @@ def cad_model(path):
     """the real device: meshes named <group>_<number>, already in the frame of ark"""
     d = np.load(path); names = [str(q) for q in d["materials"]]
     for k in sorted(q[:-2] for q in d.files if q.endswith("_v")):
+        if k.startswith("cpu_") and "chip_rgb" in d:
+            continue                                             # the processor has a picture of its face, see processor()
         V, F, mi = d[k + "_v"], d[k + "_f"], d[k + "_m"]
         me = bpy.data.meshes.new(k); me.vertices.add(len(V)); me.vertices.foreach_set("co", (V * S).astype(np.float32).ravel())
         me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.ravel())
@@ -572,6 +574,34 @@ def cad_model(path):
         ob = bpy.data.objects.new("cad_" + k, me); sc.collection.objects.link(ob); ob.parent = part(k.rsplit("_", 1)[0])
     din = Geo(); din_clip(din); din.build("din_clip", part("clip"))      # from the drawing: the CAD file leaves it out
     cards(); small_parts(d)
+    if "chip_rgb" in d:
+        processor(d["chip_rgb"], d["chip_finish"], d["chip_light"])
+
+def processor(rgb, finish, light, own=0.72):
+    """the processor as a plate with a picture of the real one; finish: red = metal, green = roughness.
+    The picture also shines by itself (own = how much), in the colours that the view transform turns back into the picture.
+    On the board its top points to the front panel, like the package in the CAD file."""
+    def image(name, px, color):
+        h, w = px.shape[:2]; im = bpy.data.images.new(name, w, h, float_buffer=px.dtype != np.uint8); px = px / 255 if px.dtype == np.uint8 else px; im.colorspace_settings.name = color
+        out = np.ones((h, w, 4), np.float32); out[..., :3] = px[::-1]; im.pixels.foreach_set(out.ravel()); im.update(); im.pack()
+        n = nd.new("ShaderNodeTexImage"); n.image = im; n.extension = "EXTEND"; return n.outputs["Color"]
+    m = mat("chip", (1, 1, 1), coat=0.25); M["chip"] = m; nt = m.node_tree; nd, lk = nt.nodes, nt.links.new; b = nd["Principled BSDF"].inputs
+    dim = nd.new("ShaderNodeVectorMath"); dim.operation = "SCALE"; dim.inputs["Scale"].default_value = 1 - own
+    lk(image("chip_face", rgb, "sRGB"), dim.inputs[0]); lk(dim.outputs[0], b["Base Color"])
+    sep = nd.new("ShaderNodeSeparateColor"); lk(image("chip_finish", finish, "Non-Color"), sep.inputs[0])
+    lk(sep.outputs["Red"], b["Metallic"]); lk(sep.outputs["Green"], b["Roughness"])
+    hot("chip", lambda op, p, h: op("MULTIPLY", h, 1.6)); m = M["chip"]; m.cycles.emission_sampling = "NONE"
+    nt = m.node_tree; nd, lk = nt.nodes, nt.links.new; to = nd["Material Output"].inputs["Surface"]; lit = nd["Principled BSDF"].outputs[0]
+    glow = nd.new("ShaderNodeEmission"); lk(image("chip_light", np.minimum(light, 4), "Linear Rec.709"), glow.inputs["Color"]); glow.inputs["Strength"].default_value = own
+    both = nd.new("ShaderNodeAddShader"); lk(lit, both.inputs[0]); lk(glow.outputs[0], both.inputs[1]); lk(both.outputs[0], to)
+    (y0, y1), (z0, z1), (x0, x1) = (65.4, 100.4), (62.3, 87.4), (6.9, 7.7)
+    V = [(x, y, z) for x in (x0, x1) for y, z in ((y0, z0), (y1, z0), (y1, z1), (y0, z1))]
+    F = [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    me = bpy.data.meshes.new("chip"); me.from_pydata([tuple(q * S for q in v) for v in V], [], F); me.materials.append(m)
+    uv = me.uv_layers.new(name="UVMap").data
+    for i, l in enumerate(me.loops):
+        _, y, z = V[l.vertex_index]; uv[i].uv = ((z - z0) / (z1 - z0), (y1 - y) / (y1 - y0))
+    ob = bpy.data.objects.new("chip", me); sc.collection.objects.link(ob); ob.parent = part("cpu")
 
 def small_parts(d):
     """chips, chokes and capacitors on the board: the CAD file leaves them out, so these are generic, not the real layout"""
@@ -653,7 +683,7 @@ MOVE = dict(heatsink=(92, 0, 0), clip=(92, 0, 0), screw_rear=(92, 16, 0), stando
             spring=(64, 0, 0))
 OUT = dict(memory=(0, 0, -12), nvme=(0, 9, 0), modem=(0, 9, 0), wifi=(0, 9, 0))      # cards, pulled out of their sockets
 FORTH = (45, -53.6, 225)                                         # the board: towards the viewer and up
-POP = (469, -61, 65)                                             # the processor: straight towards the camera of the stop "inside"
+POP, CHIP = (611, -80, 83), (7.3, 82.9, 74.85)                   # the processor: way towards the camera of the stop "inside"; its centre
 FLIP = 3.2                                                       # the board turns over so long before it goes back (s)
 TILT = math.radians(12)                                          # leaning back towards the camera above
 LIFT = 46                                                        # the opened device floats above the board (mm)
@@ -725,11 +755,13 @@ def explode(e, h, out=0.0, turn=0.0, pop=0.0):
     ark.location.z = (DZ + LIFT * e) * S
     for k, ob in PART.items():
         if k in CARDS:
-            ob.location = (Vector(POP) * pop if k == "cpu" else Vector(OUT[k]) * out) * S
+            ob.location = Vector(OUT.get(k, (0, 0, 0))) * out * S
         elif k != "board":
             ob.location = Vector(MOVE.get(k, (0, 0, 0))) * e * S
     PIVOT[0].location = (Vector(MID) + Vector(FORTH) * out) * S
     PIVOT[1].rotation_euler.y = -TILT * out; PIVOT[2].rotation_euler.z = turn - FACE
+    r_ = Matrix.Rotation(-math.pi / 2 * pop, 3, "X"); cpu = part("cpu")      # upright for the viewer once it is off the board
+    cpu.rotation_euler.x = -math.pi / 2 * pop; cpu.location = (Vector(POP) * pop + Vector(CHIP) - r_ @ Vector(CHIP)) * S
     for q in HOT:
         q.default_value = h
     for ob in FLOW:
@@ -847,7 +879,7 @@ if args.cad:
     animate(ark, "location")
     for q in PART.values():
         animate(q, "location")
-    animate(PIVOT[0], "location")
+    animate(PIVOT[0], "location"); animate(part("cpu"), "rotation_euler")
     for q in PIVOT[1:]:
         animate(q, "rotation_euler")
 else:
@@ -1228,7 +1260,7 @@ def view(f):
     return (360 * lap + lerp(a[2], end, u), lerp(a[3], b[3], u), dist, *(lerp(p, q, u) for p, q in zip(a[5], b[5])))
 def camera(f):
     a_, el, dist, *tgt = view(f); rig.rotation_euler = (0, 0, math.radians(-90 - a_))
-    aim(cam, 0, el, dist, tgt); cd.dof.focus_distance = lerp(min(dist, 1400), 450, openness(f)[4] if args.cad and args.open < 0 else 0) * S
+    aim(cam, 0, el, dist, tgt); cd.dof.focus_distance = lerp(min(dist, 1400), 282, openness(f)[4] if args.cad and args.open < 0 else 0) * S
 
 def area(name, az, el, dist, w, h, power, color=(1, 1, 1), tgt=(0, 0, 60)):
     ld = bpy.data.lights.new(name, "AREA"); ld.shape = "RECTANGLE"; ld.size = w * S; ld.size_y = h * S
@@ -1264,6 +1296,7 @@ r = sc.render; r.engine = "CYCLES"; c = sc.cycles
 r.resolution_x, r.resolution_y = (int(v) for v in args.res.split("x")); r.fps = FPS
 c.samples = args.samples; c.use_adaptive_sampling = True; c.adaptive_threshold = 0.03
 c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_prefilter = "ACCURATE"
+c.use_light_tree = False                                # three lights only: a fifth faster without it
 for m in bpy.data.materials:                           # small glowing parts need not be sampled as lights
     m.cycles.emission_sampling = "NONE"
 c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transparent_max_bounces = 8
@@ -1299,7 +1332,7 @@ if args.track:                                         # timing, and corners of 
         return [[(x, y, z) for y, z in ((y0, z0), (y1, z0), (y1, z1), (y0, z1))]]
     HOLDER = dict(fins="heatsink", **{k: k for k in CARDS})
     if args.cad:
-        PORTS.update(cpu=card(7.9, 65.0, 100.8, 61.9, 87.8), memory=card(11, 46.1, 115.7, 10.4, 40.4), nvme=card(12.4, 52.5, 132.5, 118.6, 140.6),
+        PORTS.update(cpu=card(7.72, 65.15, 100.65, 62.05, 87.65), memory=card(11, 46.1, 115.7, 10.4, 40.4), nvme=card(12.4, 52.5, 132.5, 118.6, 140.6),
                      modem=card(-3.6, 132.1, 52.1, 104.1, 126.1), wifi=card(-3.6, 82.1, 52.1, 133.0, 155.0))
     track = {k: [] for k in PORTS}
     track.update(fps=FPS, frames=N, stops={l[3][0]: [round(l[0], 4), round(l[1], 4)] for l in LEGS})
@@ -1341,7 +1374,7 @@ def pick_device(want):
             r.resolution_percentage, c.samples, r.filepath = full
     if want not in ("auto", "cpu"):
         sys.exit("No working GPU. In Kaggle: Settings > Accelerator > GPU T4 x2, then run again.")
-    prefs.compute_device_type = "NONE"; c.device = "CPU"; return "CPU"
+    prefs.compute_device_type = "NONE"; c.device = "CPU"; c.denoising_quality = "BALANCED"; return "CPU"
 print("Rendering on", pick_device(args.device), flush=True)
 
 if args.still:

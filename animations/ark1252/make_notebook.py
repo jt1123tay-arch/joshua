@@ -7,7 +7,7 @@ Kaggle's GPUs. The scripts and fonts are packed inside it, so run this again aft
 import base64, io, json, os, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = ["showcase.py", "showcase_overlay.py"] + sorted("fonts/" + f for f in os.listdir(os.path.join(HERE, "fonts")))
+FILES = ["showcase.py", "showcase_overlay.py", "advantech_logo.png"] + sorted("fonts/" + f for f in os.listdir(os.path.join(HERE, "fonts")))
 buf = io.BytesIO()
 with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for f in FILES:
@@ -35,6 +35,7 @@ SAMPLES = 64        # 越高越乾淨，也越慢
 RES     = "1080x1080"
 CAD     = ""        # 真機零件網格的檔名（放在私人資料集並加到這份筆記本）；留空就用程式畫的外觀模型
 PART, PARTS = 1, 1  # 分段渲染：第幾段、共幾段。例如兩份筆記本分別設 1, 2 和 2, 2 同時跑，再把影片接起來
+DEVICE  = "gpu"     # "gpu"：沒有可用的 GPU 時直接停止，不會偷偷改用很慢的 CPU。"cpu"：GPU 一直排不到時用，建議分成很多段
 BUDGET  = 8         # 渲染最多用幾小時；測速後發現不夠時會自動降低 SAMPLES
 """),
 ("code", '''# 2. 解開程式和字型，安裝 Blender（約 1-2 分鐘）
@@ -75,17 +76,19 @@ print("GPU:", gpus or "沒有找到，請把 Accelerator 設成 GPU T4 x2")
 '''),
 ("code", '''# 3. 測試圖：正面和拆解的畫面，同時確認 GPU 能用並測速
 import json, shutil
-DEVICE = "gpu"      # 沒有可用的 GPU 時會直接停止，不會偷偷改用很慢的 CPU
 SCENE  = f"{PY} -W ignore {WORK}/showcase.py --pace {PACE} --fps {FPS} --res {RES}" + (f" --cad {CAD}" if CAD else "")
 print(sh(f"{SCENE} --device cpu --out {TESTS} --track").strip().splitlines()[-1])
 track = json.load(open(f"{TESTS}/track.json")); TOTAL = track["frames"]
 A, B = TOTAL * (PART - 1) // PARTS, TOTAL * PART // PARTS - 1; COUNT = B - A + 1       # 這份筆記本負責的畫格
 FRONT, OPEN = (round((track["stops"][s][1] - 0.6) * FPS) for s in ("front", "open"))
-log = sh(f"CUDA_VISIBLE_DEVICES=0 {SCENE} --device {DEVICE} --out {TESTS} --samples {SAMPLES} --still {FRONT},{FRONT + 1},{OPEN},{OPEN + 1}")
+TRY = (FRONT, FRONT + 1, OPEN, OPEN + 1) if DEVICE == "gpu" else (FRONT, OPEN)
+log = sh(f"CUDA_VISIBLE_DEVICES=0 {SCENE} --device {DEVICE} --out {TESTS} --samples {SAMPLES} --still {','.join(map(str, TRY))}")
 print([l for l in log.splitlines() if l.startswith("Rendering on")][0])
-at = [os.path.getmtime(f"{TESTS}/still_{f:04d}.png") for f in (FRONT, FRONT + 1, OPEN, OPEN + 1)]
-each, n = (at[3] - at[0]) / 3, max(1, len(gpus)); hours = each * COUNT / n / 3600
+at = [os.path.getmtime(f"{TESTS}/still_{f:04d}.png") for f in TRY]
+each, n = (at[-1] - at[0]) / (len(TRY) - 1), max(1, len(gpus)) if DEVICE == "gpu" else 1; hours = each * COUNT / n / 3600
 print(f"每張 {each:.1f} 秒，{COUNT} 張用 {n} 個程序約 {hours:.1f} 小時")
+if DEVICE == "cpu":
+    n = max(1, os.cpu_count() // 2)                     # 每個程序用不滿所有核心，同時跑幾個比較快
 if hours > BUDGET:
     SAMPLES = min(SAMPLES, max(16, int(SAMPLES * BUDGET / hours))); print("超過時間上限，SAMPLES 改為", SAMPLES)
 FRAMES = f"{WORK}/frames_{VERSION}_{PACE}_{FPS}fps_{RES}_{SAMPLES}_{PART}of{PARTS}"     # 程式或設定不同就分開放，不會混到舊畫面
@@ -118,6 +121,8 @@ ADD = f"{PY} {WORK}/showcase_overlay.py --frames {FRAMES} --span {A}-{B}"
 NAME = f"{OUT}/ark1252_showcase" + (f"_part{PART}" if PARTS > 1 else "")
 print(sh(f"{ADD} --out {NAME}.mp4").strip())
 print(sh(f"{ADD} --out {NAME}_clean.mp4 --clean").strip())
+if PARTS > 1:                                            # 幾乎無損、沒有文字的母片：接起來後可以再改文字，不必重新渲染
+    print(sh(f"{ADD} --out {NAME}_master.mkv --clean --master").strip()); shutil.copy(f"{FRAMES}/track.json", OUT)
 if A <= FRONT <= B:
     sh(f"{ADD} --out {OUT}/ark1252_showcase_cover.png --still {FRONT}")
     display(Image(f"{OUT}/ark1252_showcase_cover.png", width=540))

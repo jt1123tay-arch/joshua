@@ -42,7 +42,7 @@ ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 
 | 內部 | 7.8 秒 | 機身拆開，主機板升出來：CPU 浮到前面介紹 Intel Core Series 3，接著是 DDR5 記憶體和 NVMe；翻面後是 5G／iDoor 和 Wi-Fi／AI 插槽（只有加 `--cad` 才有這一站） |
 | 散熱 | 2.7 秒 | Fanless：主機板放回去，熱從 CPU 傳到鋁製機身，再合起來（需要 `--cad`） |
 
-影片文字全部是英文。
+影片文字全部是英文，右下角全程顯示研華標誌（`advantech_logo.png`，取自研華官網的向量檔）。
 
 | 檔案 | 內容 |
 | --- | --- |
@@ -57,7 +57,14 @@ ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 
 2. 右側 Settings：Accelerator 選 GPU T4 x2，Internet 打開（要先驗證手機號碼）。
 3. 按 Save Version → Save & Run All，跑完後到該版本的 Output 下載影片。
 
-停留時間倍數、fps、畫質和時間上限都在筆記本第 1 格。筆記本會先測速，估計會超過時間上限（預設 8 小時）時自動降低取樣數，然後在每張 GPU 上各跑一個程序；沒有可用的 GPU 時會直接停止。它固定使用 Blender 5.1.2（NVIDIA 驅動 535 以上即可；5.3 需要 580 以上）。改過 `showcase.py`、`showcase_overlay.py` 或字型後，執行 `python make_notebook.py` 重新產生筆記本。
+停留時間倍數、fps、畫質和時間上限都在筆記本第 1 格。筆記本會先測速，估計會超過時間上限（預設 8 小時）時自動降低取樣數，然後在每張 GPU 上各跑一個程序；沒有可用的 GPU 時會直接停止。GPU 一直排不到時，可以把 `DEVICE` 改成 `"cpu"`、Accelerator 選 None，再用 `PART, PARTS` 分成幾份筆記本同時跑。它固定使用 Blender 5.1.2（NVIDIA 驅動 535 以上即可；5.3 需要 580 以上）。改過 `showcase.py`、`showcase_overlay.py`、字型或標誌後，執行 `python make_notebook.py` 重新產生筆記本。
+
+分段渲染時，每一段會多輸出一個幾乎無損、沒有文字的母片（`_master.mkv`）和 `track.json`。把每一段的母片解成畫格，就能一次疊上文字並編碼，之後改文字或標誌也不必重新渲染：
+
+```bash
+ffmpeg -i ark1252_showcase_part2_master.mkv -start_number 1517 frames/f_%04d.png    # 這一段的第一格：總格數 x (PART - 1) / PARTS，取整數
+python showcase_overlay.py --frames frames --out ark1252_showcase.mp4               # frames 裡也要放 track.json
+```
 
 ## 在自己的電腦上執行
 
@@ -68,7 +75,7 @@ python showcase.py --out frames --frames all --samples 64       # 有 GPU 會自
 python showcase_overlay.py --frames frames --out ark1252_showcase.mp4
 ```
 
-其他參數：`--pace`（所有停留時間的倍數）、`--fps`、`--step 4`（每 4 格算一張，做預覽用）、`--device auto|gpu|optix|cuda|cpu`、`--still 0,900`（只渲染指定畫格）、`--cam 方位角,仰角,距離,x,y,z,焦距`（固定鏡頭近看，單位為度和 mm）、`--res`、`--blend file.blend`；`showcase_overlay.py --clean` 不加文字。文字使用 `fonts/` 裡的 Inter 字型，只保留英文字母、數字和常用符號。
+其他參數：`--pace`（所有停留時間的倍數）、`--fps`、`--step 4`（每 4 格算一張，做預覽用）、`--device auto|gpu|optix|cuda|cpu`、`--still 0,900`（只渲染指定畫格）、`--cam 方位角,仰角,距離,x,y,z,焦距`（固定鏡頭近看，單位為度和 mm）、`--res`、`--blend file.blend`；`showcase_overlay.py --clean` 不加文字和標誌，`--corner left` 把標誌放到左下角。文字使用 `fonts/` 裡的 Inter 字型，只保留英文字母、數字和常用符號。
 
 ## 說明
 
