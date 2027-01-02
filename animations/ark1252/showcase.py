@@ -4,7 +4,7 @@ ARK-1252 rotating showcase (Blender / bpy, Cycles).
 The ARK-1252 sits like a CPU in the middle of a circuit board. Four animated
 application scenes stand on "chips" at the corners, linked to it by light pulses
 running along the traces. The view goes round once and loops seamlessly. On the way it stops and
-moves in at every set of ports and at every scene (see TOUR).
+moves in at every set of ports and at every scene (see TOUR); the device turns over to show its underside.
 
     python showcase.py --out DIR --track                       # timing and port positions for the overlay
     python showcase.py --out DIR --still 0,900 --samples 32
@@ -14,8 +14,8 @@ moves in at every set of ports and at every scene (see TOUR).
 A GPU is used when there is one (--device). ark1252_kaggle.ipynb runs all of this on Kaggle.
 
 Everything is modelled in millimetres (1 Blender unit = 100 mm). The ARK-1252 body
-and port positions follow the dimension drawings in the datasheet dated 12-Jun-2026
-(60 x 141 x 173 mm); ports and colours follow reference/ark1252_front.png.
+and port positions follow the dimension drawings in the datasheet (60 x 141 x 173 mm), the
+colours of the ports the photos on the product page (USB 3.2 = USB 6 and 7, see the datasheet dated 31-Dec-2026).
 """
 import argparse, math, os, random, sys
 import bpy
@@ -43,26 +43,31 @@ args = ap.parse_args()
 
 FPS = args.fps
 # The stops, in order. Name, seconds standing still, degrees turned past the front view, camera elevation,
-# distance (mm), and the point looked at, in mm: towards the viewer, to the viewer's right, up.
-TOUR = [("wide",       2.0, -35, 32, 1500, (0, 0, 64)),
-        ("front",      6.0,   0, 14,  870, (82, 0, 111)),
-        ("robot",      1.5,  45, 26, 1080, (110, 0, 123)),
-        ("traffic",    1.5, 135, 26, 1080, (110, 0, 123)),
-        ("rear",       2.0, 180, 16,  900, (82, 0, 111)),
-        ("amr",        1.5, 225, 26, 1080, (110, 0, 123)),
-        ("top",        2.0, 270, 56,  680, (0, 0, 236)),
-        ("inspection", 1.5, 315, 26, 1080, (110, 0, 123)),
-        ("inside",     7.8, 320, 17, 1000, (82, 8, 454)),      # taken apart, the main board comes out and turns over
-        ("open",       2.7, 323, 24, 1430, (0, 26, 158))]      # the board is back in place, heat flows, the device closes
+# distance (mm), the point looked at, in mm: towards the viewer, to the viewer's right, up; and the f-number.
+TOUR = [("wide",       2.0, -35, 32, 1500, (0, 0, 64), 2.0),
+        ("front",      7.4,   0, 14,  870, (82, 0, 111), 2.0),
+        ("robot",      1.5,  38, 24,  590, (178, -23, 70), 1.2),       # applications: close to the scene, the device out of focus behind it
+        ("top",        2.4,  90, 53,  500, (0, 0, 256), 2.0),        # from the side on which the print can be read
+        ("bottom",     1.5,  90, 53,  605, (0, 0, 256), 2.0),        # the same side, the device turned over
+        ("traffic",    1.5, 130, 24,  590, (178, -16, 70), 1.2),
+        ("rear",       2.0, 180, 16,  900, (82, 0, 111), 2.0),
+        ("amr",        1.5, 222, 24,  590, (178, -10, 70), 1.2),
+        ("inspection", 1.5, 316, 24,  590, (178, 3, 70), 1.2),
+        ("inside",     7.8, 320, 17, 1000, (82, 8, 454), 2.0),       # taken apart, the main board comes out and turns over
+        ("open",       2.7, 323, 24, 1430, (0, 26, 158), 2.0),       # the board is back in place, heat flows, the device closes
+        ("specs",      3.4, 325, 24, 1850, (0, 0, 170), 2.0)]        # the closed device below a table
 if not args.cad:
     TOUR = [q for q in TOUR if q[0] != "inside"]
-SHORT = dict(inside=1.6)                  # seconds to the next stop where there is little to turn; 2.1 elsewhere
+SHORT = dict(inside=1.6, top=1.05, specs=1.1)      # seconds to the next stop where there is little to turn; 2.1 elsewhere
+STRAIGHT = ("top", "specs")               # no easing back on the way to the next stop
+BACK = dict(amr=0.85)                      # how far the camera eases back on the way to the next stop (share of the distance); 0.16 elsewhere
+NEARER = dict(top=1.07, bottom=0.87)              # focus behind or in front of the point looked at (share of the distance)
 def build_tour():
     """[(arrive, leave, next arrival, stop, next stop)] in seconds, and the total length"""
     out, t = [], 0.0
     for i, a in enumerate(TOUR):
         b = TOUR[(i + 1) % len(TOUR)]; turned = (b[2] - a[2]) % 360
-        go = t + a[1] * args.pace; nxt = go + max(SHORT.get(a[0], 2.1), 1.875 * turned / 46)      # never faster than 46 degrees/s
+        go = t + a[1] * args.pace; nxt = go + max(SHORT.get(a[0], 2.1), 1.875 * turned / 64)      # never faster than 64 degrees/s
         out.append((t, go, nxt, a, b)); t = nxt
     return out, t
 LEGS, TOTAL = build_tour()
@@ -123,8 +128,10 @@ M = dict(
     usbblue=mat("usbblue", (0.015, 0.11, 0.62), rough=0.4),
     logo=mat("logo_blue", (0.006, 0.028, 0.15), rough=0.4),
     white=mat("white", (0.85, 0.86, 0.87), rough=0.45),
-    jackg=mat("jack_green", (0.30, 0.74, 0.20), rough=0.35),
-    jackp=mat("jack_pink", (0.80, 0.33, 0.60), rough=0.35),
+    jackg=mat("jack_line_out", (0.74, 0.76, 0.66), rough=0.35),
+    jackp=mat("jack_mic", (0.86, 0.30, 0.30), rough=0.35),
+    teal=mat("teal", (0.004, 0.105, 0.135), rough=0.4),
+    plug=mat("plug_green", (0.045, 0.235, 0.165), rough=0.45),
     pwr=mat("pwr_led", (0.9, 0.9, 0.9), emit=(1, 1, 1), es=1.5),
     ledg=mat("led_green", (0.05, 0.3, 0.05), emit=(0.15, 1.0, 0.2), es=5),
     leda=mat("led_amber", (0.3, 0.15, 0.02), emit=(1.0, 0.45, 0.04), es=5),
@@ -345,6 +352,16 @@ for sx in (-1, 1):
     for sy in (-1, 1):
         package(g, sx * PC, sy * PC, PH, PH, PZ)
 
+# a line of light round each platform, on while its application is shown
+RIM = {}                                                         # stop -> strength of the light
+for stop_, sx, sy in (("inspection", 1, -1), ("robot", -1, -1), ("traffic", -1, 1), ("amr", 1, 1)):
+    m = M["rim_" + stop_] = mat("rim_" + stop_, (0.55, 0.60, 0.65), rough=0.4, emit=(0.045, 0.56, 1.0))
+    RIM[stop_] = m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]; animate(RIM[stop_], "default_value")
+    gr = Geo(); o, i_ = (rrect(2 * q, 2 * q, c, cx=sx * PC, cy=sy * PC) for q, c in ((PH - 0.8, 4.2), (PH - 2.5, 2.5))); n = len(o)
+    V = [(*q, PZ + z) for ps, z in ((o, 0.02), (o, 0.5), (i_, 0.5), (i_, 0.02)) for q in ps]
+    gr.add(V, [(a * n + j, a * n + (j + 1) % n, (a + 1) * n + (j + 1) % n, (a + 1) * n + j) for a in range(3) for j in range(n)], "rim_" + stop_)
+    gr.build("rim_" + stop_, smooth=False)
+
 # ---------------------------------------------------------------- data buses
 def offset_path(pts, d):
     out = []
@@ -556,13 +573,37 @@ def din_clip(a):
     for x, z in ((-8, 96), (8, 96), (0, 88)):
         a.cyl((x, 143.7, z), 2.6, 0.8, "tin", "Y", n=20)
 
+def as_photographed(k, V, F, mi, names):
+    """colours that the CAD file lacks or has wrong, from the photos on the product page"""
+    mi = mi.copy(); c = V[F].mean(1); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    def put(sel, m):
+        mi[sel] = names.index(m)
+    was = lambda m: mi == names.index(m)
+    if k == "front_30":                                              # the print is engraved 0.1 mm deep
+        put((n[:, 1] < -0.99) & (abs(c[:, 1] - 0.1) < 0.02), "white")
+    elif k == "top_31":
+        put((n[:, 2] > 0.99) & (abs(c[:, 2] - 172.9) < 0.02), "white")
+    elif k == "board_14":                                            # LAN3, USB 5 and 6: only USB 6 is USB 3.2
+        put(was("usbblue") & (c[:, 0] < -3.7), "black")
+    elif k in ("board_8", "board_9"):                                # LAN1 and 2, USB 1 to 4
+        put(was("usbblue"), "black")
+    elif k in ("board_16", "board_17"):                              # COM1 and 2
+        put(was("dark"), "teal")
+    elif k.startswith("cable_"):                                     # COM3 and 4
+        put(was("usbblue"), "black")
+    elif k in ("board_15", "board_18"):                              # remote switch and DC in
+        put(was("dark"), "black"); put(was("portmetal"), "plug")
+    return mi
+
 def cad_model(path):
     """the real device: meshes named <group>_<number>, already in the frame of ark"""
-    d = np.load(path); names = [str(q) for q in d["materials"]]
+    d = np.load(path); names = [str(q) for q in d["materials"]] + ["teal", "plug"]
     for k in sorted(q[:-2] for q in d.files if q.endswith("_v")):
         if k.startswith("cpu_") and "chip_rgb" in d:
             continue                                             # the processor has a picture of its face, see processor()
-        V, F, mi = d[k + "_v"], d[k + "_f"], d[k + "_m"]
+        same = dict(board_8=24, board_9=48).get(k)                 # the connectors of LAN1 and 2 are plain in the file: use the one of LAN3
+        V, F, mi = (d[("board_14" if same else k) + q] for q in ("_v", "_f", "_m"))
+        V = V + np.array((0, 0, same or 0), np.float32); mi = as_photographed(k, V, F, mi, names)
         me = bpy.data.meshes.new(k); me.vertices.add(len(V)); me.vertices.foreach_set("co", (V * S).astype(np.float32).ravel())
         me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.ravel())
         me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, F.size, 3, dtype=np.int32))
@@ -751,8 +792,15 @@ def openness(f):
     turn = FACE * smooth((s_ - ti + 1.0) / 1.15) - math.pi * smooth((s_ - flip) / 1.0) - (math.pi + FACE) * smooth((s_ - gi + 0.05) / 1.3)
     pop = smooth((s_ - ti + 0.5) / 0.95) * (1 - smooth((s_ - flip + 2.75) / 0.85)) if "inside" in at else 0.0
     return e, heat, out, turn - TAU * lap if "inside" in at else 0.0, pop
+ROLL, RISE = math.radians(143), 120                              # puts the underside square to the camera of the stop "bottom"
+def stand(f, e=0.0):
+    """the device on the board; e: how far it is opened, which lifts it; between "top" and "bottom" it rises and turns over"""
+    s_ = (f / N % 1.0) * TOTAL; at = {l[3][0]: l[1] for l in LEGS}; t0, t1 = at["top"], at["bottom"]        # when these stops end
+    up = smooth((s_ - t0) / 0.85) * (1 - smooth((s_ - t1 - 0.35) / 1.0))
+    a = ROLL * smooth((s_ - t0 - 0.12) / 0.95) * (1 - smooth((s_ - t1) / 1.0)); c = Vector((0, 70.5, 86.5)) * ARK_S
+    ark.rotation_euler = (0, a, 0)
+    ark.location = (Vector((0, 0, DZ + c.z + LIFT * e + RISE * up)) - Matrix.Rotation(a, 3, "Y") @ c) * S
 def explode(e, h, out=0.0, turn=0.0, pop=0.0):
-    ark.location.z = (DZ + LIFT * e) * S
     for k, ob in PART.items():
         if k in CARDS:
             ob.location = Vector(OUT.get(k, (0, 0, 0))) * out * S
@@ -772,6 +820,7 @@ def drawn_model():
     a = Geo()
     a.box((-7.4, 73.9, 86.5), (44.6, 118.2, 172), "ark", b=0.6)       # electronics housing
     a.box((0, 136.8, 86.5), (60, 8.4, 173), "ark", b=0.9)            # rear end of the heat sink
+    a.box((-10.8, 78, 0), (21.2, 82.8, 0.8), "arkfin", b=0.3)        # iDoor bay, underneath
     for i in range(23):                                              # fins, right-hand side only
         a.box((22.5, 19.0 + i * 4.95, 86.5), (15, 2.1, 172), "arkfin", b=0.35)
     a.box((14.0, 74, 86.5), (3, 118, 172.4), "arkfin")
@@ -876,7 +925,6 @@ if args.cad:
         hot(q, lambda op, p, h: op("MULTIPLY", h, 2.4))
     heat_flow()
     cad_model(args.cad)
-    animate(ark, "location")
     for q in PART.values():
         animate(q, "location")
     animate(PIVOT[0], "location"); animate(part("cpu"), "rotation_euler")
@@ -885,11 +933,11 @@ if args.cad:
 else:
     drawn_model()
 DOWN = Matrix(((0, 1, 0, 0), (0, 0, -1, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))      # front print, reads downwards
-side = 1.6 if args.cad else 0.0                                  # the real port frames are a little wider
-for lbl, u, v in (("DIO", 18.6, 33.9), ("USB 1/2", 36.8 + side, LANV[0]), ("USB 3/4", 36.8 + side, LANV[1]), ("USB 5/6", 36.8 + side, LANV[2]),
-                  ("USB 7", 26.9, 130.2), ("Type-C", 36.8 + side, 130.2), ("DP", 25.4, 152.0), ("HDMI", 37.2 + side, 152.0),
-                  ("LAN", 2.6, LANV[1])):
-    x, z = fp(u, v); text(lbl, 2.6, "white", T(x, -0.12 if args.cad else 0.2, z) @ DOWN, part("front"), font=FONT_M)
+for lbl, u, v in () if args.cad else (("DIO", 18.6, 33.9), ("USB 1/2", 36.8, LANV[0]), ("USB 3/4", 36.8, LANV[1]), ("USB 5/6", 36.8, LANV[2]),
+                  ("USB 7", 26.9, 130.2), ("Type-C", 36.8, 130.2), ("DP", 25.4, 152.0), ("HDMI", 37.2, 152.0), ("LAN", 2.6, LANV[1])):
+    x, z = fp(u, v); text(lbl, 2.6, "white", T(x, 0.2, z) @ DOWN, part("front"), font=FONT_M)
+
+animate(ark, "location", "rotation_euler")
 
 # ================================================================ scene props
 def person(gg, x, y, rz, top="blue", hat="yellow", s=1.0):
@@ -1249,18 +1297,26 @@ def aim(ob, az, el, dist, tgt):
     p = tgt + Vector((math.cos(a_) * math.cos(e_), math.sin(a_) * math.cos(e_), math.sin(e_))) * dist
     ob.location = p * S; ob.rotation_euler = (tgt - p).to_track_quat("-Z", "Y").to_euler()
 cd.dof.use_dof = True; cd.dof.aperture_fstop = 2.0
-animate(cam, "location", "rotation_euler"); animate(cd.dof, "focus_distance")
+animate(cam, "location", "rotation_euler"); animate(cd.dof, "focus_distance", "aperture_fstop")
 def view(f):
-    """camera for frame f: degrees turned, elevation, distance, target x, y, z"""
+    """camera for frame f: degrees turned, elevation, distance, target, f-number, focus as a share of the distance"""
     lap, s = divmod(f / N, 1.0); s *= TOTAL
     t0, go, nxt, a, b = next(l for l in LEGS if s < l[2] or l is LEGS[-1])
-    u = smooth((s - go) / (nxt - go)); w_ = math.sin(math.pi * u) ** 2
+    u = smooth((s - go) / (nxt - go)); w_ = 0 if a[0] in STRAIGHT else math.sin(math.pi * u) ** 2
     end = a[2] + (b[2] - a[2]) % 360
-    dist = a[4] * (b[4] / a[4]) ** u * (1 + 0.16 * w_)     # even zoom speed, easing back a little between stops
-    return (360 * lap + lerp(a[2], end, u), lerp(a[3], b[3], u), dist, *(lerp(p, q, u) for p, q in zip(a[5], b[5])))
+    dist = a[4] * (b[4] / a[4]) ** u * (1 + BACK.get(a[0], 0.16) * w_)     # even zoom speed, easing back a little between stops
+    mid = w_ if a[0] in BACK else 0                        # far back: the whole scene in the middle of the picture
+    return (360 * lap + lerp(a[2], end, u), lerp(a[3], b[3], u), dist, [lerp(lerp(p, q, u), c, mid) for p, q, c in zip(a[5], b[5], (0, 0, 84))],
+            lerp(a[6], b[6], u), lerp(NEARER.get(a[0], 1), NEARER.get(b[0], 1), u))
 def camera(f):
-    a_, el, dist, *tgt = view(f); rig.rotation_euler = (0, 0, math.radians(-90 - a_))
-    aim(cam, 0, el, dist, tgt); cd.dof.focus_distance = lerp(min(dist, 1400), 282, openness(f)[4] if args.cad and args.open < 0 else 0) * S
+    a_, el, dist, tgt, cd.dof.aperture_fstop, near = view(f); rig.rotation_euler = (0, 0, math.radians(-90 - a_))
+    aim(cam, 0, el, dist, tgt); cd.dof.focus_distance = lerp(min(dist, 1400) * near, 282, openness(f)[4] if args.cad and args.open < 0 else 0) * S
+def rims(f):
+    """the light round the platform of the application that is shown"""
+    s = (f / N % 1.0) * TOTAL
+    for t0, go, _, a, _ in LEGS:
+        if a[0] in RIM:
+            RIM[a[0]].default_value = 4.2 * smooth((s - t0 + 0.75) / 0.6) * (1 - smooth((s - go - 0.1) / 0.6))
 
 def area(name, az, el, dist, w, h, power, color=(1, 1, 1), tgt=(0, 0, 60)):
     ld = bpy.data.lights.new(name, "AREA"); ld.shape = "RECTANGLE"; ld.size = w * S; ld.size_y = h * S
@@ -1281,9 +1337,10 @@ if not args.still:                                     # start one frame early s
     for fn in ANIM:
         fn((-2 / N * CYCLES) % 1.0)
 for f in want:
-    camera(f); t = f / N * CYCLES
+    camera(f); rims(f); t = f / N * CYCLES; apart = (args.open, args.open) if args.open >= 0 else openness(f) if args.cad else (0.0,)
+    stand(f, apart[0])
     if args.cad:
-        explode(*((args.open, args.open) if args.open >= 0 else openness(f)))
+        explode(*apart)
     for fn in ANIM:
         fn(t % 1.0)
     for ob, y, o in amrs:                              # the AMRs keep turning the same way
@@ -1324,10 +1381,17 @@ if args.track:                                         # timing, and corners of 
         usb=[front(u, v, 7.4, 14.4) for v in LANV for u in (22.2, 31.0)] + [front(22.2, 130.2, 7.4, 14.4), typec],
         display=[front(31.6, 152.0, 7.6, 16.8), front(19.9, 152.0, 7.0, 17.8), typec],
         dio=[front(9.8, 33.9, 13.5, 32, -1.0)],
-        com=[top(u - 30, d, 13.5, 32, 174.2) for d in (51.9, 86.9) for u in (10.6, 28.6)],
+        com=[top(u - 30.7, d, 11.4, 31.6, 174.2) for u in (28.6, 10.6) for d in (51.9, 86.9)],
         dc=[top(3.1, 119.0, 12.8, 25.6, 173.2) if args.cad else top(0.8, 118.9, 9.6, 26.6, 178.2)],
         din=[[(x, 143.6, z) for x, z in ((21, 67.7), (-21, 67.7), (-21, 116.3), (21, 116.3))]],
-        fins=[[(30, y, z) for y, z in ((18, 1), (129, 1), (129, 172), (18, 172))]])
+        fins=[[(30, y, z) for y, z in ((18, 1), (129, 1), (129, 172), (18, 172))]],
+        audio=[front(28.5, v, 9.6, 9.6, -2.6) for v in (26.9, 40.9)], power=[front(31.5, 13.5, 10.6, 10.6, -0.6)],
+        switch=[top(2.7, 26.7, 13.0, 13.2, 173.3)], idoor=[[(x, y, -0.2) for x, y in ((-21.4, 36.6), (-21.4, 119.4), (-0.2, 119.4), (-0.2, 36.6))]],
+        back=[[(x, 141.2, z) for x, z in ((30, 0), (-30, 0), (-30, 173), (30, 173))]],
+        body=[[(x, y, z) for x in (-30, 30) for y in (0, 141) for z in (0, 173)]])
+    SCENES = dict(app_robot=(R2, (RB.x, RB.y, 72)), app_traffic=(R3, (4, 2, 64)), app_amr=(R4, (0, 4, 72)), app_inspection=(R1, (0, 0, 76)),      # just above every scene: its card points there
+                  pin_traffic=(R3, (47, 47, 14)))      # the tree that the device does not hide in the opening view
+    PORTS.update({k: [[top_]] for k, (_, top_) in SCENES.items()})
     def card(x, y0, y1, z0, z1):                       # on the board, corners as seen from its +x or -x side
         return [[(x, y, z) for y, z in ((y0, z0), (y1, z0), (y1, z1), (y0, z1))]]
     HOLDER = dict(fins="heatsink", **{k: k for k in CARDS})
@@ -1342,7 +1406,7 @@ if args.track:                                         # timing, and corners of 
     for f in range(N):
         sc.frame_set(f)
         for k, quads in PORTS.items():
-            X = PART[HOLDER[k]].matrix_world if HOLDER.get(k) in PART and args.cad else ark.matrix_world
+            X = (SCENES[k][0] if k in SCENES else PART[HOLDER[k]] if HOLDER.get(k) in PART and args.cad else ark).matrix_world
             pts = [[world_to_camera_view(sc, cam, X @ (Vector(c_) * S)) for c_ in q] for q in quads]
             track[k].append([[(round(p.x, 5), round(1 - p.y, 5)) for p in q] for q in pts])
     json.dump(track, open(f"{args.out}/track.json", "w")); sys.exit(0)

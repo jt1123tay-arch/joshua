@@ -27,22 +27,24 @@ ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 
 
 # ARK-1252 旋轉展示動畫
 
-`showcase.py`：ARK-1252 像 CPU 一樣坐在電路板中央，四個角落各有一個會動的應用場景，光點沿走線從主機流向場景。畫面旋轉一圈，約 51 秒無縫循環，60 fps。沿路有 10 站，每一站都會停下來，畫面靜止時才講解：
+`showcase.py`：ARK-1252 像 CPU 一樣坐在電路板中央，四個角落各有一個會動的應用場景，光點沿走線從主機流向場景。畫面旋轉一圈，約 58 秒無縫循環，60 fps。沿路有 12 站，每一站都會停下來，畫面靜止時才講解：
 
 | 站 | 停留 | 內容 |
 | --- | --- | --- |
-| 全景 | 2 秒 | 標題與 Up to 41 TOPS（全程顯示） |
-| 正面 | 6 秒 | 依序標出 8× USB、3× LAN、3× displays、1× DIO |
-| Robot cell | 1.5 秒 | 機器人工作站 |
-| Smart traffic | 1.5 秒 | 智慧交通 |
-| 背面 | 2 秒 | DIN rail |
-| AMR logistics | 1.5 秒 | AMR 物流 |
-| 頂部 | 2 秒 | 4× COM、12–28 V |
-| AI inspection | 1.5 秒 | AI 視覺檢測 |
+| 全景 | 2 秒 | 標題、Up to 41 TOPS，四個應用場景各有名稱標籤 |
+| 正面 | 7.4 秒 | 第一頁：8× USB、3× LAN、3× displays；第二頁：1× DIO、2× audio、Power button |
+| Robot cell | 1.5 秒 | 鏡頭推近場景，主機退到背景；場景正上方有標籤卡（2× CANbus，選配） |
+| 頂部 | 2.4 秒 | 4× COM、12–28 V、Remote switch；從機身印字是正的那一側看 |
+| 底部 | 1.5 秒 | 機器翻身，介紹 iDoor |
+| Smart traffic | 1.5 秒 | 5G（選配）、工作溫度 |
+| 背面 | 2 秒 | DIN rail、尺寸、重量、材質 |
+| AMR logistics | 1.5 秒 | Wi-Fi（選配）、耐振動與衝擊 |
+| AI inspection | 1.5 秒 | PoE（選配） |
 | 內部 | 7.8 秒 | 機身拆開，主機板升出來：CPU 浮到前面介紹 Intel Core Series 3，接著是 DDR5 記憶體和 NVMe；翻面後是 5G／iDoor 和 Wi-Fi／AI 插槽（只有加 `--cad` 才有這一站） |
 | 散熱 | 2.7 秒 | Fanless：主機板放回去，熱從 CPU 傳到鋁製機身，再合起來（需要 `--cad`） |
+| 規格表 | 3.4 秒 | 機器合起來，上方列出軟體、安全與管理、耗電與環境、認證 |
 
-影片文字全部是英文，右下角全程顯示研華標誌（`advantech_logo.png`，取自研華官網的向量檔）。
+標題和 41 TOPS 在主機擋到它的時候（應用場景近景）會自動淡出。影片文字全部是英文，右下角全程顯示研華標誌（`advantech_logo.png`，取自研華官網的向量檔）。
 
 | 檔案 | 內容 |
 | --- | --- |
@@ -62,7 +64,7 @@ ffmpeg -framerate 24 -i frames/f_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 
 分段渲染時，每一段會多輸出一個幾乎無損、沒有文字的母片（`_master.mkv`）和 `track.json`。把每一段的母片解成畫格，就能一次疊上文字並編碼，之後改文字或標誌也不必重新渲染：
 
 ```bash
-ffmpeg -i ark1252_showcase_part2_master.mkv -start_number 1517 frames/f_%04d.png    # 這一段的第一格：總格數 x (PART - 1) / PARTS，取整數
+ffmpeg -i ark1252_showcase_part2_master.mkv -start_number 1755 frames/f_%04d.png    # 這一段的第一格：總格數 x (PART - 1) / PARTS，取整數
 python showcase_overlay.py --frames frames --out ark1252_showcase.mp4               # frames 裡也要放 track.json
 ```
 
@@ -79,10 +81,10 @@ python showcase_overlay.py --frames frames --out ark1252_showcase.mp4
 
 ## 說明
 
-- 機身依 2026-06-12 版規格書的工程圖重建：60×141×173 mm、鰭片只在右側、頂部為 DC-in／COM×4／開關、背面為 DIN 軌夾。`scene.py`（插線動畫）仍是先前從照片估算的舊模型，兩者不同。
+- 機身依規格書的工程圖重建：60×141×173 mm、鰭片只在右側、頂部為 DC-in／COM×4／開關、背面為 DIN 軌夾。`scene.py`（插線動畫）仍是先前從照片估算的舊模型，兩者不同。
 - 為了畫面效果，機身相對場景放大（`ARK_S`），場景和電路板不是實際比例；電路板是示意，不是 ARK-1252 的主機板。
 - 場景：AI 視覺檢測、機器人工作站、智慧交通、AMR 物流。這是依接口和同系列機種挑的，規格書沒有列出 ARK-1252 的指定應用。
-- 文字在 `showcase_overlay.py` 的 `TITLE`、`SUB`、`HERO` 和 `CALLOUTS`（接口與場景標註的站名、時間、位置、數量、說明），改文字不必重新渲染；接口位置來自 `showcase.py` 的 `PORTS`。電路板上的場景名稱在 `showcase.py` 的 `LABELS`。規格數字來自規格書，該版標示為 Preliminary。
+- 文字在 `showcase_overlay.py` 的 `TITLE`、`SUB`、`HERO`、`APPS`（應用場景的標籤卡）、`CALLOUTS`（接口標註的站名、時間、位置、數量、說明）和 `TABLE`（規格表），改文字不必重新渲染；接口位置來自 `showcase.py` 的 `PORTS`。電路板上的場景名稱在 `showcase.py` 的 `LABELS`。規格數字來自 2026-12-31 版規格書，該版標示為 Preliminary。
 - 真機的 3D 檔不放在這個公開專案裡。有轉好的零件網格（`.npz`）時加 `--cad 檔案`，機身會換成真機並播放拆解動畫；沒有時用程式畫的外觀模型，拆解那一站只顯示文字。零件拆開的方向在 `MOVE`，主機板、CPU 和插卡移出的位置在 `FORTH`、`POP`、`OUT`，所有開合的時間在 `openness()`。
 - 主機板上的小晶片、電容、記憶體和插卡上的晶片是示意（`small_parts()`、`cards()`），3D 檔裡沒有，不是實際布局。
-- 路線在 `showcase.py` 的 `TOUR`：每一站的停留秒數、角度、鏡頭仰角、距離和對準的點，總長由它算出來。站與站之間最快每秒轉 46 度。改了站名要同步改 `CALLOUTS`。
+- 路線在 `showcase.py` 的 `TOUR`：每一站的停留秒數、角度、鏡頭仰角、距離和對準的點，總長由它算出來。站與站之間最快每秒轉 64 度；轉得多的那一段鏡頭會先拉遠（`BACK`）。改了站名要同步改 `CALLOUTS`、`APPS` 和 `TABLE`。
