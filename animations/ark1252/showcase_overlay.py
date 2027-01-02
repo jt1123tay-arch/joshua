@@ -168,7 +168,7 @@ def table(im, f):
         return False
     used = False; d0 = ImageDraw.Draw(im)
     for i, (x, heading, lines) in enumerate(columns):
-        t0 = STOPS[stop][0] - 0.45 + 0.22 * i; length = STOPS[stop][1] + 0.15 - t0; u = since(f, t0)
+        t0 = STOPS[stop][0] - 1.15 + 0.22 * i; length = STOPS[stop][1] + 0.3 - t0; u = since(f, t0)      # for as long as the device is clear of the text
         if u >= length:
             continue
         a = ease(u / 0.3) * ease((length - u) / 0.3); z = k * SS; y = 236 * z + (1 - ease(u / 0.5)) * 14 * z; used = True
