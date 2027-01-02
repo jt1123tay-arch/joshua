@@ -116,7 +116,7 @@ SS = 2                                        # callouts are drawn at twice the 
 F_NUM, F_LAB, F_DET = font(round(58 * k * SS), True), font(round(42 * k * SS), True), font(round(24 * k * SS), False)
 LINE, GLOW = (0, 126, 224), (96, 208, 255)
 EACH = 0.16                                   # seconds between ports while counting up
-F_EYE, F_APP, F_CARD = font(round(21 * k * SS), True), font(round(54 * k * SS), True), font(round(26 * k * SS), False)     # application cards
+F_EYE, F_APP, F_CARD = font(round(23 * k * SS), True), font(round(54 * k * SS), True), font(round(26 * k * SS), False)     # application cards
 F_PIN = F_HEAD = font(round(25 * k * SS), True)                 # names in the opening view, headings of the table
 title_alpha = clear_of_device() if "body" in track else [1.0] * TOTAL
 
@@ -125,8 +125,8 @@ def card(im, tip, name, detail=(), eyebrow="", a=1.0, left=False):
     left: to the left of the point, not centred on it"""
     z = k * SS; big = bool(eyebrow); f = F_APP if big else F_PIN; d = ImageDraw.Draw(im)
     px, py, arrow = (28, 24, 17) if big else (15, 9, 10)
-    lines = ([(eyebrow, F_EYE, ACCENT, 21, 2.8)] if big else []) + [(name, f, NAVY, 58 if big else 21, 0)] + [(q, F_CARD, SLATE, 34, 0) for q in detail]
-    w = max(d.textlength(t, font=g) + sp * z * (len(t) - 1) for t, g, _, _, sp in lines) + 2 * px * z
+    lines = ([(eyebrow, F_EYE, (255, 255, 255), 31, 2.4)] if big else []) + [(name, f, NAVY, 67 if big else 21, 0)] + [(q, F_CARD, SLATE, 34, 0) for q in detail]
+    w = max(d.textlength(t, font=g) + sp * z * (len(t) - 1) + (24 * z if sp else 0) for t, g, _, _, sp in lines) + 2 * px * z
     h = (sum(q[3] for q in lines) + 2 * py + (8 if detail else 0)) * z
     x0 = min(max(tip[0] - (w - 22 * z if left else w / 2), 40 * z), W * SS - 40 * z - w); y1 = max(tip[1] - arrow * z, 40 * z + h); y0 = y1 - h; m = int(40 * z)
     ox, oy = int(x0) - m, int(y0) - m; lay = Image.new("RGBA", (int(w) + 2 * m, int(h) + 2 * m), (0, 0, 0, 0)); x0 -= ox; y0 -= oy; y1 -= oy; tx = tip[0] - ox
@@ -137,6 +137,8 @@ def card(im, tip, name, detail=(), eyebrow="", a=1.0, left=False):
     d = ImageDraw.Draw(lay); y = y0 + py * z
     for t, g, color, step, sp in lines:
         y += step * z; x = x0 + px * z if big else x0 + (w - d.textlength(t, font=g)) / 2
+        if sp:                                # the eyebrow is a blue tag
+            d.rounded_rectangle((x, y - 31 * z, x + d.textlength(t, font=g) + (sp * (len(t) - 1) + 24) * z, y + 5 * z), 7 * z, fill=ACCENT); x += 12 * z; y -= 3 * z
         for c in (t if sp else [t]):
             d.text((x, y - (4 * z if g is F_APP else 2 * z)), c, font=g, fill=color, anchor="ls"); x += d.textlength(c, font=g) + sp * z
     if a < 1:
