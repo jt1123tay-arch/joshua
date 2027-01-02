@@ -182,7 +182,9 @@ def leader(d, q, edge, side, x, yb, width, block, u, lines):
         sx, sy = x + block / 2, yb + (15 + 29 * lines) * k * SS; g = ease((u - 0.06) / 0.42); px, py = sx + (ax - sx) * g, sy + (ay - sy) * g
         d.line([(sx, sy), (px, py)], fill=(*LINE, 255), width=round(2.2 * k * SS)); dot(d, px, py); return
     ym = yb - 16 * k * SS; sx = x + width + 14 * k * SS if side == "L" else x - 14 * k * SS
-    ex = max(sx, x + block) + 12 * k * SS if side == "L" else sx - 26 * k * SS      # clear of the detail lines
+    ex = max(sx, x + block) + 12 * k * SS if side == "L" else sx - 26 * k * SS      # clear of the detail lines ...
+    if side == "L" and lines and ax < ex:                                       # ... also where it leans back over them
+        t = min(0.6, (yb + (10 + 29 * lines) * k * SS - ym) / max(ay - ym, 1)); ex = max(ex, (x + block + 20 * k * SS - ax * t) / (1 - t))
     g = ease((u - 0.06) / 0.42); px, py = ex + (ax - ex) * g, ym + (ay - ym) * g
     d.line([(sx, ym), (ex, ym), (px, py)], fill=(*LINE, 255), width=round(2.2 * k * SS), joint="curve")
     dot(d, px, py)
